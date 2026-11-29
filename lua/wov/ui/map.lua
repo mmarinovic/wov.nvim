@@ -61,6 +61,14 @@ local function build()
     { "   ★ " .. world.total_stars(), "WovStar" },
     { (d.streak.count or 0) > 1 and ("   " .. d.streak.count .. "-day streak") or "", "WovGood" },
   })
+  local daily_done = type(d.daily) == "table" and d.daily.day == progress.today() and d.daily.done
+  add({
+    { "  ", nil },
+    { "d", "WovKey" },
+    { daily_done and " daily quest ✓   " or " daily quest   ", daily_done and "WovGood" or "WovMuted" },
+    { "L", "WovKey" },
+    { " quest log", "WovMuted" },
+  })
   add({ { "  " .. string.rep("─", WIDTH - 4), "WovMuted" } })
 
   local zones = content.zones()
@@ -252,6 +260,12 @@ function M.open(play)
       play.side(z)
     end)
   )
+  if play.daily then
+    map("d", function()
+      close()
+      vim.schedule(play.daily)
+    end)
+  end
   if play.log then
     map("L", function()
       close()

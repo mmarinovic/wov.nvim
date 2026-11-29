@@ -128,6 +128,91 @@ function M.side(zone)
   })
 end
 
+local COACH = {
+  name = "Coach Marlow",
+  portrait = {
+    "   _____   ",
+    "  [_____]  ",
+    "  ( -_- )  ",
+    "  /| ⏱ |\\  ",
+    "   /   \\   ",
+  },
+}
+
+--- The daily quest: five challenges from your weakest spots.
+function M.daily()
+  local daily = require("wov.daily")
+  local entries, state = daily.today(function(z)
+    return world().zone_unlocked(z)
+  end)
+  if #entries == 0 then
+    return notify("nothing to practise yet. Play a quest first.")
+  end
+  local names = {}
+  for _, e in ipairs(entries) do
+    local q = e.zone.quests[e.quest]
+    names[#names + 1] = q and q.name or e.zone.name
+  end
+  local streak = require("wov.progress").get().streak.count or 0
+  require("wov.ui.dialog").show({
+    giver = COACH,
+    pages = {
+      state.done and "You already did today's drills. Again? I admire that. Same five, no bonus."
+        or "Every day, five drills. I pick the ones you're slowest or worst at. That's the job.",
+      streak > 1 and string.format("You're on a %d-day streak. Don't break it now.", streak)
+        or "Come back tomorrow and it becomes a streak. Streaks are how this sticks.",
+    },
+    offer = {
+      title = "Daily drills",
+      subtitle = "Daily quest · " .. state.day,
+      trail = { { "From: " .. table.concat(vim.fn.uniq(vim.fn.sort(names)), ", "), "WovMuted" } },
+      teach = {
+        keys = {},
+        hands = "Same as always: home row, eyes up.",
+        job = "Clear all five. Beat par where you can.",
+      },
+      reward = state.done and "XP as usual" or "XP as usual, plus 50 xp for clearing all five",
+    },
+    on_accept = function()
+      local items = {}
+      for _, e in ipairs(entries) do
+        items[#items + 1] = {
+          challenge = e.challenge,
+          ctx = zone_ctx(e.zone, "Daily · " .. e.zone.name),
+          zone = e.zone.id,
+          quest = e.quest,
+        }
+      end
+      require("wov.session").start(items, {
+        title = "Daily quest",
+        on_result = world().on_result,
+        on_complete = function(results)
+          local p = require("wov.progress")
+          local d = p.get()
+          for _, r in pairs(results) do
+            if not r.res.success then
+              return {}
+            end
+          end
+          if d.daily.done then
+            return {}
+          end
+          d.daily.done = true
+          d.xp = d.xp + 50
+          p.save()
+          return { { { "  ✦ ", "WovStar" }, { "Daily bonus +50 xp", "WovXpFull" } } }
+        end,
+        on_exit = M.map,
+      })
+    end,
+    on_decline = M.map,
+  })
+end
+
+function M.log()
+  require("wov.ui.log").open(M.map)
+end
+
 --- Talk to the zone's quest giver, then accept (or not) the quest.
 ---@param at integer|"boss"
 function M.talk(zone, at)
@@ -202,6 +287,8 @@ end
 
 function M.map()
   require("wov.ui.map").open({
+    daily = M.daily,
+    log = M.log,
     side = M.side,
     quest = M.talk,
     boss = function(zone)
@@ -227,6 +314,8 @@ M.subcommands = {
     M.boss(args[1])
   end,
   map = M.map,
+  daily = M.daily,
+  log = M.log,
   reset = M.reset,
   quit = function()
     require("wov.session").quit(false)

@@ -83,7 +83,11 @@ function M.total_stars()
 end
 
 --- Hooks run after each result (achievements plug in here).
-M.result_hooks = {}
+M.result_hooks = {
+  function(...)
+    return require("wov.achievements").hook(...)
+  end,
+}
 
 --- Record a result: progress, XP, level-ups. Returns { xp, extra } for the card.
 function M.on_result(item, res, stars)
