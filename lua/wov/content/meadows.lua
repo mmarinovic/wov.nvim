@@ -19,8 +19,8 @@ local function axis(n, pos, neg, counts)
 end
 
 --- Build a grid challenge. Positions are { row, char_col } (1-based row, 0-based char).
-local function grid(id, opts)
-  local rand = util.rng(util.seed_of(id))
+local function grid(id, opts, rand)
+  rand = rand or util.rng(util.seed_of(id))
   local rows, cols = opts.rows, opts.cols
   local line = string.rep(DOT, cols)
   local start = {}
@@ -147,7 +147,61 @@ return {
       challenges = quest("meadows.q3", 6, { rows = 14, cols = 36, targets = 3, min_dist = 8, counts = true,
         hint = "Count the rows (relative numbers help), then type the count before j or k." }),
     },
+    {
+      name = "Fern Hollow",
+      kind = "practice",
+      optional = true,
+      counts = true,
+      talk = {
+        "Fern Hollow is where foresters practise. Same keys, bigger fields, four lanterns at a time.",
+        "Nobody's watching, so take your time. Then take less of it.",
+      },
+      teach = {
+        keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" }, { "5j", "count" } },
+        hands = "If your hand drifts, find the bump on j again.",
+        job = "Light four lanterns per field. Use counts where they save keys.",
+      },
+      challenges = quest("meadows.q4", 6, { rows = 12, cols = 32, targets = 4, min_dist = 4, counts = true,
+        hint = "Short hops: repeat the key. Long walks: type a count." }),
+    },
+    {
+      name = "Lantern Night",
+      kind = "mixed",
+      optional = true,
+      counts = true,
+      talk = {
+        "Night falls on the forest. The lanterns still need lighting, and now there are five per field.",
+        "Mix everything you've learned: short hops, long counted walks, and no wasted steps.",
+      },
+      teach = {
+        keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" }, { "12l", "count" } },
+        hands = "Count with your eyes before your fingers move.",
+        job = "Five lanterns per field, 45 seconds each.",
+      },
+      challenges = quest("meadows.q5", 6, { rows = 15, cols = 40, targets = 5, min_dist = 6, counts = true,
+        time_limit = 45, hint = "Plan the whole route first, then go." }),
+    },
   },
+  side_talk = "Back for more walking? The forest grew new clearings overnight. It does that.",
+  side_teach = {
+    keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" }, { "7j", "count" } },
+    hands = "Home row. Always home row.",
+    job = "Five fresh fields of lanterns. Beat par for the bonus.",
+  },
+  side = function(rand)
+    local list = {}
+    for i = 1, 5 do
+      list[i] = grid("meadows.side." .. i, {
+        rows = rand(8, 15),
+        cols = rand(20, 40),
+        targets = rand(2, 5),
+        min_dist = 4,
+        counts = true,
+        hint = "Counts for long walks, single keys for short hops.",
+      }, rand)
+    end
+    return list
+  end,
   boss = {
     name = "The Hollow Stag",
     talk = {
