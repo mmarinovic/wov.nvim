@@ -71,8 +71,15 @@ end
 function M.move(spec)
   local lines, cursor, targets = M.parse(spec.text, spec.ft)
   assert(cursor, spec.id .. ": no cursor marker")
+  -- `target_motion` (e.g. "H", "L", "<C-d>") makes a window-relative target:
+  -- it is found at mount time by running that motion from the start.
+  if spec.target_motion then
+    targets = { spec.target_motion }
+  end
   assert(#targets > 0, spec.id .. ": no target marker")
   return {
+    dynamic = spec.target_motion ~= nil,
+    topline = spec.topline,
     id = spec.id,
     kind = "move",
     ft = spec.ft or "text",
