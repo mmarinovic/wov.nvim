@@ -8,6 +8,11 @@ local util = require("wov.util")
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("wov_game")
+local ns_scene = vim.api.nvim_create_namespace("wov_scene")
+
+local scenery = {
+  forest = { glyphs = { "♣", "♣", "♠", "♣", "⸙" }, density = 0.16, group = "WovTree" },
+}
 
 local mouse_keys = {
   "<LeftMouse>", "<2-LeftMouse>", "<3-LeftMouse>", "<LeftDrag>", "<LeftRelease>",
@@ -87,8 +92,36 @@ function Game:mount(win)
   end
 
   vim.api.nvim_win_set_cursor(win, { ch.cursor[1], ch.cursor[2] })
+  self:scenery()
   self:render()
   return self
+end
+
+--- Decorative overlays (trees on a forest grid). Purely visual: the buffer
+--- text is unchanged, so motions and tests are unaffected.
+function Game:scenery()
+  local sc = scenery[self.ctx.scenery or ""]
+  if not sc or self.ch.kind ~= "move" then
+    return
+  end
+  local rand = util.rng(util.seed_of(self.ch.id .. "scene"))
+  local keep = { [self.ch.cursor[1] .. ":" .. self.ch.cursor[2]] = true }
+  for _, t in ipairs(self.targets) do
+    keep[t[1] .. ":" .. t[2]] = true
+  end
+  for r, line in ipairs(self.ch.start) do
+    vim.api.nvim_buf_set_extmark(self.buf, ns_scene, r - 1, 0, { end_col = #line, hl_group = "WovGround", priority = 50 })
+    for _, b in ipairs(vim.str_utf_pos(line)) do
+      local col = b - 1
+      if not keep[r .. ":" .. col] and rand() < sc.density then
+        vim.api.nvim_buf_set_extmark(self.buf, ns_scene, r - 1, col, {
+          virt_text = { { sc.glyphs[rand(1, #sc.glyphs)], sc.group } },
+          virt_text_pos = "overlay",
+          priority = 100,
+        })
+      end
+    end
+  end
 end
 
 function Game:render()

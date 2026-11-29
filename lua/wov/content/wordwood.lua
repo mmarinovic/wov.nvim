@@ -17,6 +17,15 @@ return {
   skills = "w b e ge  W B E  3w",
   goal = "Reach the highlighted character",
   motions = ALL,
+  giver = {
+    name = "Wexley the Owl",
+    portrait = {
+      "   ,___,   ",
+      "  ( ◉,◉ )  ",
+      "  /)   )   ",
+      "  ‾\"‾‾\"‾  ",
+    },
+  },
   forbid = {
     "h", "l", "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>",
     "0", "^", "$", "f", "F", "t", "T", ";", ",", "/", "?", "<BS>", "<Space>",
@@ -24,7 +33,16 @@ return {
   quests = {
     {
       name = "Sapling Path",
-      intro = "w jumps to the next word, b back to the previous one. Punctuation runs count as words too.",
+      talk = {
+        "Hoo. A walker. In Wordwood we don't go letter by letter, so h and l are banned. Rude, frankly.",
+        "w hops to the start of the next word and b hops back. Brackets and dots count as words too, little ones.",
+        "The trees here are Go code. Hop to each mark I've carved.",
+      },
+      teach = {
+        keys = { { "w", "next word" }, { "b", "back a word" } },
+        hands = "w is your left ring finger, b your left index reaching down. Right hand stays on j k for lines.",
+        job = "Land on the highlighted character in each Go snippet.",
+      },
       motions = { "w", "b", "j", "k" },
       challenges = {
         m("wordwood.q1.01", [[
@@ -46,7 +64,15 @@ func (s *Server) ▮Start() ◎error {]], "ww", 2, "() is one word: a run of pun
     },
     {
       name = "The Undergrowth",
-      intro = "e jumps to the end of a word, ge to the end of the previous one. W B E do the same for WORDs: anything between spaces.",
+      talk = {
+        "Some words grow long. e lands on the last letter of a word, ge on the end of the word before.",
+        "Capitals jump further. W B E treat everything between spaces as one WORD. Lovely for r.URL.Query().Get(\"id\").",
+      },
+      teach = {
+        keys = { { "e", "word end" }, { "ge", "prev end" }, { "W", "next WORD" }, { "B", "back WORD" }, { "E", "WORD end" } },
+        hands = "Hold Shift with your right pinky for W B E, so your left hand never leaves its keys.",
+        job = "Reach each mark with the fewest hops.",
+      },
       motions = ALL,
       challenges = {
         m("wordwood.q2.01", [[
@@ -67,7 +93,15 @@ mux.HandleFunc("/orders", ◎listOrders)]], "jW", 2, "Mix them: j down a line, t
     },
     {
       name = "Old Growth Grove",
-      intro = "Counts multiply motions: 3w is three words, 2E two WORD ends. Count first, then jump.",
+      talk = {
+        "Old growth. Long lines, longer branches.",
+        "Counts work here too: 5w hops five words in two keys. Count first, then jump.",
+      },
+      teach = {
+        keys = { { "3w", "3 words" }, { "2B", "2 WORDs back" }, { "4e", "4 ends" } },
+        hands = "Count with your eyes and type with your fingers. Don't count out loud, the trees are listening.",
+        job = "Reach each mark in about two keys.",
+      },
       motions = ALL,
       counts = true,
       challenges = {
@@ -97,7 +131,15 @@ defer ◎resp.Body.Close()]], "4jW", 3, "Jump the lines first, then the WORD."),
   },
   boss = {
     name = "Gnarlroot, the Tangled",
-    intro = "Six marks hidden in one handler, sixty seconds. Words, WORDs, counts: all fair game.",
+    talk = {
+      "Gnarlroot has tangled six marks into one HTTP handler.",
+      "You have sixty seconds. Count your lines with j, then hop along by words. Hoo-ever you like.",
+    },
+    teach = {
+      keys = { { "w", "" }, { "e", "" }, { "W", "" }, { "E", "" }, { "j", "" }, { "5j", "" } },
+      hands = "Remember: j and k keep your column.",
+      job = "Hit all 6 marks in 60 seconds.",
+    },
     counts = true,
     challenge = D.move({
       id = "wordwood.boss",

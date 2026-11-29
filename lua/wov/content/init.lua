@@ -4,6 +4,18 @@ local M = {}
 
 M.order = { "meadows", "wordwood" }
 
+-- Zones not built yet, shown on the map as "coming soon".
+M.planned = {
+  { num = 3, name = "Findfar Cliffs" },
+  { num = 4, name = "Insertia" },
+  { num = 5, name = "Typo Marshes" },
+  { num = 6, name = "Bracket Caverns" },
+  { num = 7, name = "Leaping Peaks" },
+  { num = 8, name = "Searchlight Harbor" },
+  { num = 9, name = "Dot Foundry" },
+  { num = 10, name = "Macro Citadel" },
+}
+
 local cache = {}
 
 ---@class wov.Quest

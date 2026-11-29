@@ -15,10 +15,11 @@ local M = {}
 
 ---@class wov.SessionOpts
 ---@field title string
----@field intro? wov.Line[]
 ---@field on_result? fun(item: wov.Item, res: table, stars: integer): table? returns { xp?, extra? }
 ---@field on_complete? fun(results: table[]): wov.Line[]? summary lines
 ---@field on_exit? fun()
+---@field continue_label? string
+---@field on_continue? fun()
 
 local state = nil
 
@@ -84,6 +85,20 @@ local function show_card(i, res)
   local stars = scoring.stars(item.challenge, res)
   local extra = s.opts.on_result and s.opts.on_result(item, res, stars) or {}
   s.results[i] = { item = item, res = res, stars = stars, xp = extra.xp }
+  if #s.items > 1 then
+    local trail = { { "  " } }
+    for j = 1, #s.items do
+      local r = s.results[j]
+      local mark = (r and r.res.success) and "◉" or (j == i and "✗" or "○")
+      trail[#trail + 1] = { mark, (r and r.res.success) and "WovGood" or (j == i and "WovBad" or "WovMuted") }
+      if j < #s.items then
+        trail[#trail + 1] = { "──", "WovMuted" }
+      end
+    end
+    extra.extra = extra.extra or {}
+    table.insert(extra.extra, 1, "")
+    table.insert(extra.extra, 2, trail)
+  end
   card.show({
     ch = item.challenge,
     res = res,
@@ -156,13 +171,24 @@ function M.complete()
     { { "  stars  ", "WovMuted" }, { total .. " / " .. (#s.items * 3), "WovStar" } },
   }
   vim.list_extend(body, lines)
-  vim.list_extend(body, { "", { { "  ⏎", "WovKey" }, { " back to the map  ", "WovMuted" } }, "" })
+  local cont = s.opts.continue_label and s.opts.on_continue
+  if cont then
+    vim.list_extend(body, { "", { { "  ⏎", "WovKey" }, { " " .. s.opts.continue_label .. "   ", "WovMuted" }, { "q", "WovKey" }, { " map", "WovMuted" } }, "" })
+  else
+    vim.list_extend(body, { "", { { "  ⏎", "WovKey" }, { " back to the map  ", "WovMuted" } }, "" })
+  end
   float.open(body, {
-    width = 40,
+    width = 44,
     keys = {
       ["<CR>"] = function(close)
         close()
-        M.quit(true)
+        if cont then
+          local fn = s.opts.on_continue
+          cleanup()
+          vim.schedule(fn)
+        else
+          M.quit(true)
+        end
       end,
       q = function(close)
         close()
@@ -181,29 +207,7 @@ function M.start(items, opts)
     cleanup()
   end
   state = { items = items, opts = opts, results = {}, i = 0 }
-  if opts.intro then
-    ensure_tab()
-    local body = vim.list_extend({ "" }, opts.intro)
-    vim.list_extend(body, { "", { { "  ⏎", "WovKey" }, { " start   ", "WovMuted" }, { "q", "WovKey" }, { " back", "WovMuted" } }, "" })
-    float.open(body, {
-      title = opts.title,
-      width = 44,
-      keys = {
-        ["<CR>"] = function(close)
-          close()
-          vim.schedule(function()
-            run(1)
-          end)
-        end,
-        q = function(close)
-          close()
-          M.quit(true)
-        end,
-      },
-    })
-  else
-    run(1)
-  end
+  run(1)
 end
 
 --- For tests and :WoV quit.

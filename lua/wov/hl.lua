@@ -28,6 +28,8 @@ local groups = {
   WovXpEmpty = { link = "Comment" },
   WovZone = { link = "Function" },
   WovBorder = { link = "FloatBorder" },
+  WovTree = { fg = "#5f8f4e" },
+  WovGround = { fg = "#6b5d4a" },
 }
 
 function M.setup()

@@ -6,12 +6,26 @@ function M.setup(opts)
   M.config = vim.tbl_deep_extend("force", M.config, opts or {})
 end
 
-local content = function()
+local function content()
   return require("wov.content")
+end
+local function world()
+  return require("wov.world")
 end
 
 local function zone_ctx(zone, title)
-  return { title = title, goal = zone.goal, forbid = zone.forbid, glyph = zone.glyph, glyph_next = zone.glyph_next }
+  return {
+    title = title,
+    goal = zone.goal,
+    forbid = zone.forbid,
+    glyph = zone.glyph,
+    glyph_next = zone.glyph_next,
+    scenery = zone.scenery,
+  }
+end
+
+local function notify(msg)
+  vim.notify("WoV: " .. msg, vim.log.levels.WARN)
 end
 
 --- Items for one quest of a zone, shuffled.
@@ -25,73 +39,133 @@ function M.quest_items(zone, qi)
   return items, title
 end
 
-function M.play(zone_q, quest)
-  local zone = content().find(zone_q)
-  if not zone then
-    return vim.notify("WoV: unknown zone " .. tostring(zone_q), vim.log.levels.WARN)
+local function reward_text(n, zone, boss)
+  local per = 10 + 2 * zone.num
+  local max = math.floor(per * 1.75) + 5
+  if boss then
+    return string.format("A boss fight · up to 3 ★ · about %d xp · opens the next zone", max * 5)
   end
-  local qi = tonumber(quest) or 1
-  if not zone.quests[qi] then
-    return vim.notify("WoV: " .. zone.name .. " has no quest " .. qi, vim.log.levels.WARN)
-  end
+  return string.format("%d challenges · up to %d ★ · about %d xp", n, n * 3, n * max)
+end
+
+local function trail(zone, at)
+  return require("wov.ui.dialog").trail(zone, at, function(qi)
+    return world().quest_done(zone, qi)
+  end)
+end
+
+--- Start a quest right away (no dialogue).
+function M.start_quest(zone, qi)
   local items, title = M.quest_items(zone, qi)
+  local nxt = qi < #zone.quests and qi + 1 or nil
   require("wov.session").start(items, {
     title = title,
-    intro = {
-      { { "  " .. zone.name, "WovZone" }, { "  ·  quest " .. qi, "WovMuted" } },
-      { { "  " .. zone.quests[qi].name, "WovTitle" } },
-      "",
-      { { "  " .. zone.quests[qi].intro } },
-    },
-    on_exit = function()
-      M.map()
+    on_result = world().on_result,
+    on_complete = function()
+      return world().on_quest_complete(zone, qi)
     end,
+    continue_label = nxt and ("walk on to " .. zone.quests[nxt].name) or ("face " .. zone.boss.name),
+    on_continue = function()
+      if nxt then
+        M.talk(zone, nxt)
+      else
+        M.talk(zone, "boss")
+      end
+    end,
+    on_exit = M.map,
   })
 end
 
-function M.boss(zone_q)
-  local zone = content().find(zone_q)
-  if not zone then
-    return vim.notify("WoV: unknown zone " .. tostring(zone_q), vim.log.levels.WARN)
-  end
-  local title = string.format("%s · Boss: %s", zone.name, zone.boss.name)
+function M.start_boss(zone)
+  local title = string.format("%s · ☠ %s", zone.name, zone.boss.name)
   require("wov.session").start({
     { challenge = zone.boss.challenge, ctx = zone_ctx(zone, title), zone = zone.id, quest = "boss" },
   }, {
     title = title,
-    intro = {
-      { { "  ☠ " .. zone.boss.name, "WovBad" } },
-      "",
-      { { "  " .. zone.boss.intro } },
+    on_result = world().on_result,
+    on_exit = M.map,
+  })
+end
+
+--- Talk to the zone's quest giver, then accept (or not) the quest.
+---@param at integer|"boss"
+function M.talk(zone, at)
+  local boss = at == "boss"
+  if boss and not world().boss_open(zone) then
+    return notify(string.format("finish %s's three quests before facing %s", zone.name, zone.boss.name))
+  end
+  local q = boss and zone.boss or zone.quests[at]
+  require("wov.ui.dialog").show({
+    giver = zone.giver or { name = zone.name, portrait = {} },
+    pages = q.talk or {},
+    offer = {
+      title = boss and ("☠ " .. zone.boss.name) or q.name,
+      subtitle = boss and (zone.name .. " · boss") or string.format("%s · quest %d of %d", zone.name, at, #zone.quests),
+      trail = trail(zone, at),
+      teach = q.teach or {},
+      reward = reward_text(boss and 1 or #q.challenges, zone, boss),
     },
-    on_exit = function()
-      M.map()
+    on_accept = function()
+      if boss then
+        M.start_boss(zone)
+      else
+        M.start_quest(zone, at)
+      end
+    end,
+    on_decline = M.map,
+  })
+end
+
+local function find_unlocked(zone_q)
+  local zone = content().find(zone_q)
+  if not zone then
+    notify("unknown zone " .. tostring(zone_q))
+    return nil
+  end
+  if not world().zone_unlocked(zone) then
+    local prev = content().get(content().order[zone.num - 1])
+    notify(string.format("%s is locked. Defeat %s first.", zone.name, prev.boss.name))
+    return nil
+  end
+  return zone
+end
+
+function M.play(zone_q, quest)
+  local zone = find_unlocked(zone_q)
+  if not zone then
+    return
+  end
+  local qi = tonumber(quest) or world().next_quest(zone)
+  if not qi then
+    return M.talk(zone, "boss")
+  end
+  if not zone.quests[qi] then
+    return notify(zone.name .. " has no quest " .. qi)
+  end
+  M.talk(zone, qi)
+end
+
+function M.boss(zone_q)
+  local zone = find_unlocked(zone_q)
+  if zone then
+    M.talk(zone, "boss")
+  end
+end
+
+function M.map()
+  require("wov.ui.map").open({
+    quest = M.talk,
+    boss = function(zone)
+      M.talk(zone, "boss")
     end,
   })
 end
 
---- Temporary picker until the world map lands.
-function M.map()
-  local entries = {}
-  for _, z in ipairs(content().zones()) do
-    for qi, q in ipairs(z.quests) do
-      entries[#entries + 1] = { label = string.format("%d. %s · %s", z.num, z.name, q.name), zone = z.id, quest = qi }
-    end
-    entries[#entries + 1] = { label = string.format("%d. %s · ☠ %s", z.num, z.name, z.boss.name), zone = z.id, boss = true }
-  end
-  vim.ui.select(entries, {
-    prompt = "World of Vim",
-    format_item = function(e)
-      return e.label
-    end,
-  }, function(e)
-    if not e then
-      return
-    end
-    if e.boss then
-      M.boss(e.zone)
-    else
-      M.play(e.zone, e.quest)
+function M.reset()
+  vim.ui.input({ prompt = "Reset all World of Vim progress? Type yes: " }, function(answer)
+    if answer == "yes" then
+      require("wov.progress").reset()
+      vim.notify("WoV: progress reset. Back to the forest edge.")
     end
   end)
 end
@@ -103,6 +177,8 @@ M.subcommands = {
   boss = function(args)
     M.boss(args[1])
   end,
+  map = M.map,
+  reset = M.reset,
   quit = function()
     require("wov.session").quit(false)
   end,
@@ -116,7 +192,7 @@ function M.command(opts)
   end
   local fn = M.subcommands[sub]
   if not fn then
-    return vim.notify("WoV: unknown command " .. sub, vim.log.levels.WARN)
+    return notify("unknown command " .. sub)
   end
   fn(args)
 end
