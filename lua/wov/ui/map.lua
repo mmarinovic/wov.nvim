@@ -108,7 +108,7 @@ local function build()
       add({
         { "  ⏎", "WovKey" },
         { " " .. enter .. "   ", "WovMuted" },
-        { "1 2 3", "WovKey" },
+        { "1-" .. #z.quests, "WovKey" },
         { " replay quest   ", "WovMuted" },
         { "b", "WovKey" },
         { " boss   ", "WovMuted" },
@@ -228,11 +228,13 @@ function M.open(play)
       end
     end)
   )
-  for qi = 1, 3 do
+  for qi = 1, 9 do
     map(
       tostring(qi),
       with_zone(function(z)
-        play.quest(z, qi)
+        if z.quests[qi] then
+          play.quest(z, qi)
+        end
       end)
     )
   end

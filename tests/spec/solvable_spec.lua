@@ -19,9 +19,9 @@ T.describe("content", function()
     end
   end)
 
-  T.it("has 3 quests of at least 5 challenges and a boss per zone", function()
+  T.it("has at least 3 quests of at least 5 challenges and a boss per zone", function()
     for _, z in ipairs(content.zones()) do
-      T.eq(#z.quests, 3, z.id .. " quests")
+      T.ok(#z.quests >= 3, z.id .. " needs at least 3 quests")
       for qi, q in ipairs(z.quests) do
         T.ok(#q.challenges >= 5, string.format("%s quest %d has %d challenges", z.id, qi, #q.challenges))
       end

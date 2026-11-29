@@ -22,9 +22,10 @@ function M.quest_done(zone, qi)
   return progress.get().quests[M.quest_key(zone, qi)] == true
 end
 
+--- Quests marked `optional = true` (practice, mixed) are not needed for the boss.
 function M.boss_open(zone)
-  for qi = 1, #zone.quests do
-    if not M.quest_done(zone, qi) then
+  for qi, q in ipairs(zone.quests) do
+    if not q.optional and not M.quest_done(zone, qi) then
       return false
     end
   end
