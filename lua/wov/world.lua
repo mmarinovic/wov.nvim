@@ -36,11 +36,19 @@ function M.boss_beaten(zone)
   return progress.get().bosses[zone.id] == true
 end
 
---- First quest not yet completed, or nil when all are done.
+--- The quest Enter leads to: the first unfinished learn quest; once the
+--- boss is down, the first unfinished optional one. nil means "the boss".
 function M.next_quest(zone)
-  for qi = 1, #zone.quests do
-    if not M.quest_done(zone, qi) then
+  for qi, q in ipairs(zone.quests) do
+    if not q.optional and not M.quest_done(zone, qi) then
       return qi
+    end
+  end
+  if M.boss_beaten(zone) then
+    for qi, q in ipairs(zone.quests) do
+      if q.optional and not M.quest_done(zone, qi) then
+        return qi
+      end
     end
   end
 end
