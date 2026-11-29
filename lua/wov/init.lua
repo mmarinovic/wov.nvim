@@ -87,6 +87,47 @@ function M.start_boss(zone)
   })
 end
 
+--- Fresh generated challenges for a zone whose boss has fallen.
+function M.side(zone)
+  if not zone.side then
+    return notify(zone.name .. " has no side quests yet")
+  end
+  if not world().boss_beaten(zone) then
+    return notify("side quests open after you defeat " .. zone.boss.name)
+  end
+  local util = require("wov.util")
+  local seed = os.time() + math.random(1, 1e6)
+  local challenges = zone.side(util.rng(seed))
+  local title = zone.name .. " · side quest"
+  require("wov.ui.dialog").show({
+    giver = zone.giver or { name = zone.name, portrait = {} },
+    pages = { zone.side_talk or "Back again? Fresh trouble, same keys. I never run out." },
+    offer = {
+      title = "Side quest",
+      subtitle = zone.name .. " · freshly generated",
+      trail = { { "endless practice, new text every time", "WovMuted" } },
+      teach = zone.side_teach or { keys = {}, hands = "You know this.", job = "Clear the challenges, beat par." },
+      reward = reward_text(#challenges, zone, false),
+    },
+    on_accept = function()
+      local items = {}
+      for _, ch in ipairs(challenges) do
+        items[#items + 1] = { challenge = ch, ctx = zone_ctx(zone, title), zone = zone.id, quest = "side", side = true }
+      end
+      require("wov.session").start(items, {
+        title = title,
+        on_result = world().on_result,
+        continue_label = "another side quest",
+        on_continue = function()
+          M.side(zone)
+        end,
+        on_exit = M.map,
+      })
+    end,
+    on_decline = M.map,
+  })
+end
+
 --- Talk to the zone's quest giver, then accept (or not) the quest.
 ---@param at integer|"boss"
 function M.talk(zone, at)
@@ -100,7 +141,14 @@ function M.talk(zone, at)
     pages = q.talk or {},
     offer = {
       title = boss and ("☠ " .. zone.boss.name) or q.name,
-      subtitle = boss and (zone.name .. " · boss") or string.format("%s · quest %d of %d", zone.name, at, #zone.quests),
+      subtitle = boss and (zone.name .. " · boss")
+        or string.format(
+          "%s · quest %d of %d%s",
+          zone.name,
+          at,
+          #zone.quests,
+          q.optional and (" · " .. (q.kind or "optional") .. ", optional") or ""
+        ),
       trail = trail(zone, at),
       teach = q.teach or {},
       reward = reward_text(boss and 1 or #q.challenges, zone, boss),
@@ -154,6 +202,7 @@ end
 
 function M.map()
   require("wov.ui.map").open({
+    side = M.side,
     quest = M.talk,
     boss = function(zone)
       M.talk(zone, "boss")

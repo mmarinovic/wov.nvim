@@ -88,10 +88,13 @@ M.result_hooks = {}
 --- Record a result: progress, XP, level-ups. Returns { xp, extra } for the card.
 function M.on_result(item, res, stars)
   local d = progress.get()
-  local entry = content.by_id(item.challenge.id)
-  local zone = entry and entry.zone
+  local zone = item.zone and content.get(item.zone)
+  if not zone then
+    local entry = content.by_id(item.challenge.id)
+    zone = entry and entry.zone
+  end
   local before = progress.get().challenges[item.challenge.id]
-  local replay = before ~= nil and (before.wins or 0) > 0
+  local replay = not item.side and before ~= nil and (before.wins or 0) > 0
   local _, first_try = progress.record(item.challenge.id, res, stars)
   local gained = xp.award({
     zone_num = zone and zone.num or 1,

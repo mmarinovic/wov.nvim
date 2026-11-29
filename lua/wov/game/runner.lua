@@ -45,7 +45,11 @@ function M.new(ch, ctx)
   local self = setmetatable({ ch = ch, ctx = ctx or {}, ti = 1, done = false, flash_msg = nil }, Game)
   if ch.kind == "move" then
     local t = ch.target
-    self.targets = type(t[1]) == "table" and t or { t }
+    if type(t) == "string" then
+      self.targets = { t }
+    else
+      self.targets = vim.deepcopy((type(t[1]) == "table" or type(t[1]) == "string") and t or { t })
+    end
   end
   return self
 end
@@ -92,9 +96,34 @@ function Game:mount(win)
   end
 
   vim.api.nvim_win_set_cursor(win, { ch.cursor[1], ch.cursor[2] })
+  if ch.topline then
+    vim.api.nvim_win_call(win, function()
+      vim.fn.winrestview({ topline = ch.topline, lnum = ch.cursor[1], col = ch.cursor[2] })
+    end)
+  end
+  self:resolve_targets()
   self:scenery()
   self:render()
   return self
+end
+
+--- Targets given as a motion string ("H", "L", "M") depend on the window
+--- size: find them by running the motion from the start position.
+function Game:resolve_targets()
+  if self.ch.kind ~= "move" then
+    return
+  end
+  for i, t in ipairs(self.targets) do
+    if type(t) == "string" then
+      vim.api.nvim_win_call(self.win, function()
+        local view = vim.fn.winsaveview()
+        vim.api.nvim_feedkeys(util.termcodes(t), "x", false)
+        local pos = vim.api.nvim_win_get_cursor(0)
+        vim.fn.winrestview(view)
+        self.targets[i] = { pos[1], pos[2] }
+      end)
+    end
+  end
 end
 
 --- Decorative overlays (trees on a forest grid). Purely visual: the buffer

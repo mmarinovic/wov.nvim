@@ -79,7 +79,7 @@ local function build()
       { status, sgroup },
     })
   end
-  for _, p in ipairs(content.planned) do
+  for _, p in ipairs(content.missing()) do
     add({ { "   " }, { string.format("%2d  ", p.num), "WovMuted" }, { util.pad(p.name, 22), "WovLocked" }, { "coming soon", "WovLocked" } })
   end
   add({ { "  " .. string.rep("─", WIDTH - 4), "WovMuted" } })
@@ -112,6 +112,8 @@ local function build()
         { " replay quest   ", "WovMuted" },
         { "b", "WovKey" },
         { " boss   ", "WovMuted" },
+        { world.boss_beaten(z) and z.side and "s" or "", "WovKey" },
+        { world.boss_beaten(z) and z.side and " side quest   " or "", "WovMuted" },
         { "q", "WovKey" },
         { " close", "WovMuted" },
       })
@@ -242,6 +244,12 @@ function M.open(play)
     "b",
     with_zone(function(z)
       play.boss(z)
+    end)
+  )
+  map(
+    "s",
+    with_zone(function(z)
+      play.side(z)
     end)
   )
   if play.log then
