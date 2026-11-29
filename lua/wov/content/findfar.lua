@@ -63,6 +63,8 @@ local function finds(ops, chars, max_count)
       end
     end
   end
+  -- Bare repeats: the solver tracks the last find, so "fa j ;" is searched too.
+  vim.list_extend(out, { ";", ",", "2;", "2," })
   return out
 end
 

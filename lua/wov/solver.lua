@@ -28,9 +28,27 @@ end
 --- Dijkstra over cursor states in window `win` (its buffer already loaded).
 ---@return integer? cost, string? keys, integer[]? reached_state
 function M.path(win, from, to, motions, max_cost)
+  -- p[4] is the last f/t search (char, direction, until) so ; and , are exact.
   local function key(p)
-    return p[1] .. ":" .. p[2] .. ":" .. p[3]
+    return p[1] .. ":" .. p[2] .. ":" .. p[3] .. ":" .. (p[4] or "")
   end
+  local function cs_get()
+    local c = vim.fn.getcharsearch()
+    if c.char == "" then
+      return ""
+    end
+    return c.char .. c.forward .. c["until"]
+  end
+  local function cs_set(enc)
+    if not enc or enc == "" then
+      vim.fn.setcharsearch({ char = "", forward = 1, ["until"] = 0 })
+    else
+      local ch = vim.fn.strcharpart(enc, 0, 1)
+      local rest = enc:sub(#ch + 1)
+      vim.fn.setcharsearch({ char = ch, forward = tonumber(rest:sub(1, 1)), ["until"] = tonumber(rest:sub(2, 2)) })
+    end
+  end
+  from = { from[1], from[2], from[3], from[4] or "" }
   local dist, prev = { [key(from)] = 0 }, {}
   local buckets = { [0] = { from } }
   local cache = {}
@@ -52,9 +70,10 @@ function M.path(win, from, to, motions, max_cost)
           local q = cache[ck]
           if not q then
             vim.fn.winrestview({ lnum = p[1], col = p[2], curswant = p[3] })
+            cs_set(p[4])
             pcall(feed, m)
             local v = vim.fn.winsaveview()
-            q = { v.lnum, v.col, v.curswant }
+            q = { v.lnum, v.col, v.curswant, cs_get() }
             cache[ck] = q
           end
           local qk = key(q)

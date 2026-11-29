@@ -393,12 +393,12 @@ mark("done", "forge the blade")
 mark("done", "sharpen the edge")
 mark("done", "polish the hilt")]], 'ci"done<Esc>j.j.', 12, "ci\" finds the first string on the line by itself."),
         e("foundry.q5.02", "typescript", [[
-▮reset(heat, 900)
+reset(▮heat, 900)
 reset(coal)
 reset(water, cold, true)]], [[
 reset()
 reset()
-reset()]], "wdi(j.j.", 8, "w lands on the paren, di( empties it, and j keeps you inside the next pair."),
+reset()]], "di(j.j.", 7, "di( empties the parens, and j keeps you inside the next pair."),
         e("foundry.q5.03", "lua", [[
 ▮local function smelt(ore)
   print("smelting", ore)
