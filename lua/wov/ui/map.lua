@@ -66,6 +66,8 @@ local function build()
     { "  ", nil },
     { "d", "WovKey" },
     { daily_done and " daily quest ✓   " or " daily quest   ", daily_done and "WovGood" or "WovMuted" },
+    { "a", "WovKey" },
+    { " arena   ", "WovMuted" },
     { "L", "WovKey" },
     { " quest log", "WovMuted" },
   })
@@ -260,6 +262,12 @@ function M.open(play)
       play.side(z)
     end)
   )
+  if play.arena then
+    map("a", function()
+      close()
+      vim.schedule(play.arena)
+    end)
+  end
   if play.daily then
     map("d", function()
       close()

@@ -86,3 +86,16 @@ T.describe("side quests", function()
     end
   end
 end)
+
+T.describe("arena", function()
+  local arena = require("wov.arena")
+  T.it("has at least 20 holes", function()
+    T.ok(#arena.holes >= 20)
+  end)
+  for _, ch in ipairs(arena.holes) do
+    T.it(ch.id, function()
+      local res = T.play_solution(ch, {})
+      T.ok(res.ok, res.err)
+    end)
+  end
+end)

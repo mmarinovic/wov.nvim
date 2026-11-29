@@ -1,9 +1,16 @@
 local M = {}
 
+---@class wov.Config
+---@field strict? boolean|{ block?: boolean } turn strict mode on at setup
 M.config = {}
 
 function M.setup(opts)
   M.config = vim.tbl_deep_extend("force", M.config, opts or {})
+  local strict_opts = type(M.config.strict) == "table" and M.config.strict or {}
+  local saved = require("wov.progress").get().strict
+  if M.config.strict or saved then
+    require("wov.strict").enable(strict_opts)
+  end
 end
 
 local function content()
@@ -209,6 +216,61 @@ function M.daily()
   })
 end
 
+--- The Arena: golf holes, fewest keys wins.
+function M.arena(which)
+  local arena = require("wov.arena")
+  local progress = require("wov.progress")
+  local function start(holes, title)
+    local items = {}
+    for _, ch in ipairs(holes) do
+      items[#items + 1] = {
+        challenge = ch,
+        ctx = { title = "Arena · " .. ch.name, goal = "Make yours match. Fewest keys wins." },
+        quest = "arena",
+      }
+    end
+    require("wov.session").start(items, { title = title, on_result = world().on_result, on_exit = M.map })
+  end
+  if which == "random" then
+    return start(vim.list_slice(require("wov.util").shuffle(arena.holes), 1, 5), "Arena · five random holes")
+  end
+  local cs = progress.get().challenges
+  local entries = { { label = "⚂ Five random holes", random = true } }
+  for _, ch in ipairs(arena.holes) do
+    local c = cs[ch.id]
+    local best = c and c.best_keys
+    entries[#entries + 1] = {
+      label = string.format(
+        "%-24s par %-3d %s",
+        ch.name,
+        ch.par,
+        best and string.format("best %d%s", best, best < ch.par and "  ✦ beat par!" or "") or "not played"
+      ),
+      ch = ch,
+    }
+  end
+  vim.ui.select(entries, {
+    prompt = "The Arena: fewest keys wins",
+    format_item = function(e)
+      return e.label
+    end,
+  }, function(e)
+    if not e then
+      return
+    end
+    if e.random then
+      M.arena("random")
+    else
+      start({ e.ch }, "Arena · " .. e.ch.name)
+    end
+  end)
+end
+
+function M.strict()
+  local s = M.config.strict
+  require("wov.strict").toggle(type(s) == "table" and s or {})
+end
+
 function M.log()
   require("wov.ui.log").open(M.map)
 end
@@ -289,6 +351,7 @@ function M.map()
   require("wov.ui.map").open({
     daily = M.daily,
     log = M.log,
+    arena = M.arena,
     side = M.side,
     quest = M.talk,
     boss = function(zone)
@@ -316,6 +379,10 @@ M.subcommands = {
   map = M.map,
   daily = M.daily,
   log = M.log,
+  arena = function(args)
+    M.arena(args[1])
+  end,
+  strict = M.strict,
   reset = M.reset,
   quit = function()
     require("wov.session").quit(false)
