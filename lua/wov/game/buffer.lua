@@ -11,6 +11,7 @@ local ft_opts = {
   typescript = { expandtab = true, tabstop = 2, shiftwidth = 2 },
   rust = { expandtab = true, tabstop = 4, shiftwidth = 4 },
   markdown = { expandtab = true, tabstop = 2, shiftwidth = 2 },
+  lua = { expandtab = true, tabstop = 2, shiftwidth = 2 },
   csv = { expandtab = true, tabstop = 4, shiftwidth = 4 },
   text = { expandtab = true, tabstop = 4, shiftwidth = 4 },
 }
