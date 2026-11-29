@@ -1,0 +1,341 @@
+-- One challenge being played: buffer setup, targets, success checks, HUD.
+
+local buffer = require("wov.game.buffer")
+local diff = require("wov.game.diff")
+local keys = require("wov.game.keys")
+local util = require("wov.util")
+
+local M = {}
+
+local ns = vim.api.nvim_create_namespace("wov_game")
+
+local mouse_keys = {
+  "<LeftMouse>", "<2-LeftMouse>", "<3-LeftMouse>", "<LeftDrag>", "<LeftRelease>",
+  "<RightMouse>", "<MiddleMouse>", "<ScrollWheelUp>", "<ScrollWheelDown>",
+  "<ScrollWheelLeft>", "<ScrollWheelRight>",
+}
+
+local function esc(s)
+  return (tostring(s):gsub("%%", "%%%%"))
+end
+
+---@class wov.Game
+---@field ch wov.Challenge
+---@field ctx table
+---@field targets integer[][]
+---@field ti integer index of the current move target
+---@field buf integer
+---@field win integer
+---@field tbuf? integer
+---@field twin? integer
+---@field counter? wov.Counter
+---@field t0? number
+---@field done boolean
+local Game = {}
+Game.__index = Game
+
+---@param ch wov.Challenge
+---@param ctx? { title?: string, progress?: string, goal?: string, forbid?: string[], glyph?: string }
+function M.new(ch, ctx)
+  local self = setmetatable({ ch = ch, ctx = ctx or {}, ti = 1, done = false, flash_msg = nil }, Game)
+  if ch.kind == "move" then
+    local t = ch.target
+    self.targets = type(t[1]) == "table" and t or { t }
+  end
+  return self
+end
+
+function Game:forbidden()
+  local list = {}
+  for _, k in ipairs(self.ctx.forbid or {}) do
+    list[#list + 1] = k
+  end
+  for _, k in ipairs(self.ch.forbid or {}) do
+    list[#list + 1] = k
+  end
+  return list
+end
+
+--- Put the challenge into window `win` (and a target split for edits).
+function Game:mount(win)
+  local ch = self.ch
+  self.win = win
+  self.buf = buffer.create(ch.start, ch.ft, { modifiable = ch.kind == "edit" })
+  vim.api.nvim_win_set_buf(win, self.buf)
+  buffer.setup_win(win)
+  buffer.apply_globals()
+
+  for _, lhs in ipairs(mouse_keys) do
+    vim.keymap.set({ "n", "x", "o", "i" }, lhs, "<Nop>", { buffer = self.buf })
+  end
+  for _, lhs in ipairs(self:forbidden()) do
+    local modes = lhs:sub(1, 1) == "<" and { "n", "x", "o", "i" } or { "n", "x", "o" }
+    vim.keymap.set(modes, lhs, function()
+      self:flash(lhs .. " is not allowed here")
+    end, { buffer = self.buf, nowait = true })
+  end
+
+  if ch.kind == "edit" then
+    self.tbuf = buffer.create(ch.target, ch.ft, { modifiable = false })
+    vim.api.nvim_set_current_win(win)
+    vim.cmd("rightbelow vsplit")
+    self.twin = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(self.twin, self.tbuf)
+    buffer.setup_win(self.twin, { relativenumber = false })
+    vim.wo[self.twin].winbar = "%#WovHudTitle# ◎ target%#WovHudMuted#  (read-only, make yours match)"
+    vim.api.nvim_set_current_win(win)
+  end
+
+  vim.api.nvim_win_set_cursor(win, { ch.cursor[1], ch.cursor[2] })
+  self:render()
+  return self
+end
+
+function Game:render()
+  if self.ch.kind == "move" then
+    vim.api.nvim_buf_clear_namespace(self.buf, ns, 0, -1)
+    for i, t in ipairs(self.targets) do
+      if i >= self.ti then
+        local line = vim.api.nvim_buf_get_lines(self.buf, t[1] - 1, t[1], false)[1] or ""
+        local cur = i == self.ti
+        local group = cur and "WovTarget" or "WovTargetNext"
+        if self.ctx.glyph then
+          local g = cur and self.ctx.glyph or (self.ctx.glyph_next or "○")
+          vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
+            virt_text = { { g, group } },
+            virt_text_pos = "overlay",
+            priority = cur and 300 or 250,
+          })
+        else
+          local len = #(line:sub(t[2] + 1):match("^[%z\1-\127\194-\244][\128-\191]*") or "")
+          if len == 0 then
+            vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
+              virt_text = { { "◂", group } },
+              virt_text_pos = "overlay",
+            })
+          else
+            vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
+              end_col = t[2] + len,
+              hl_group = group,
+              priority = cur and 300 or 250,
+            })
+          end
+        end
+      end
+    end
+  else
+    self.hunks = diff.render(self.buf, self.tbuf)
+  end
+end
+
+function Game:buffer_matches()
+  local a = vim.api.nvim_buf_get_lines(self.buf, 0, -1, false)
+  local b = self.ch.target
+  if #a ~= #b then
+    return false
+  end
+  for i = 1, #a do
+    if a[i] ~= b[i] then
+      return false
+    end
+  end
+  return true
+end
+
+--- Check progress. Returns true when the challenge is complete.
+--- For moves, collects the current target when the cursor is on it.
+function Game:check()
+  if self.done then
+    return true
+  end
+  local mode = vim.api.nvim_get_mode().mode
+  if self.ch.kind == "move" then
+    if mode ~= "n" or vim.api.nvim_get_current_win() ~= self.win then
+      return false
+    end
+    local pos = vim.api.nvim_win_get_cursor(self.win)
+    local t = self.targets[self.ti]
+    if pos[1] == t[1] and pos[2] == t[2] then
+      self.ti = self.ti + 1
+      self:render()
+    end
+    return self.ti > #self.targets
+  else
+    self:render()
+    return self:buffer_matches() and mode == "n"
+  end
+end
+
+function Game:elapsed()
+  if not self.t0 then
+    return 0
+  end
+  return (self.t_end or util.now()) - self.t0
+end
+
+function Game:flash(msg)
+  self.flash_msg = msg
+  self.flash_until = util.now() + 1.6
+  self:hud()
+end
+
+function Game:hud()
+  if not (self.win and vim.api.nvim_win_is_valid(self.win)) then
+    return
+  end
+  local ch, ctx = self.ch, self.ctx
+  local n = self.counter and self.counter.count or 0
+  local over = n > ch.par
+  local t = self:elapsed()
+  local tl = ch.time_limit
+  local parts = {
+    "%#WovHudMuted# keys ",
+    (over and "%#WovHudOver#" or "%#WovHudKeys#") .. n,
+    "%#WovHudMuted#/" .. ch.par,
+    "%#WovHudMuted#  ⏱ ",
+    ((tl and t > tl * 0.75) and "%#WovHudOver#" or "%#WovHudMuted#")
+      .. (tl and (util.fmt_time(math.max(0, tl - t)) .. " left") or util.fmt_time(t)),
+  }
+  if self.ch.kind == "move" and #self.targets > 1 then
+    parts[#parts + 1] = "%#WovHudMuted#  ◆ " .. (self.ti - 1) .. "/" .. #self.targets
+  end
+  parts[#parts + 1] = "%#WovHudTitle#  ⚔ " .. esc(ctx.title or ch.id)
+  if ctx.progress then
+    parts[#parts + 1] = "%#WovHudMuted# " .. esc(ctx.progress)
+  end
+  local msg
+  if self.flash_msg and util.now() < (self.flash_until or 0) then
+    msg = "%#WovFlash#  " .. esc(self.flash_msg)
+  elseif ch.kind == "edit" and self.tbuf and self:buffer_matches() and vim.api.nvim_get_mode().mode ~= "n" then
+    msg = "%#WovGood#  ✓ matches. <Esc> to finish"
+  else
+    msg = "%#WovHudMuted#  " .. esc(ch.goal or ctx.goal or "")
+  end
+  -- Truncate from here on narrow windows, keep the counters visible.
+  parts[#parts + 1] = "%<" .. msg
+  vim.wo[self.win].winbar = table.concat(parts)
+end
+
+--- Start the live game: count keys, watch for success, run the clock.
+---@param on_done fun(result: table)
+function Game:start(on_done)
+  self.on_done = on_done
+  self.counter = keys.start(self.buf, function()
+    if not self.t0 then
+      self.t0 = util.now()
+    end
+    vim.schedule(function()
+      self:hud()
+    end)
+  end)
+  local group = vim.api.nvim_create_augroup("wov_game", { clear = true })
+  self.group = group
+  local events = self.ch.kind == "move" and { "CursorMoved" }
+    or { "TextChanged", "TextChangedI", "TextChangedP", "InsertLeave", "ModeChanged" }
+  vim.api.nvim_create_autocmd(events, {
+    group = group,
+    buffer = self.buf,
+    callback = function()
+      if self:check() then
+        self:finish(true)
+      else
+        self:hud()
+      end
+    end,
+  })
+  if self.ch.kind == "move" then
+    vim.api.nvim_create_autocmd("ModeChanged", {
+      group = group,
+      buffer = self.buf,
+      callback = function()
+        if self:check() then
+          self:finish(true)
+        end
+      end,
+    })
+  end
+  self.timer = vim.uv.new_timer()
+  self.timer:start(
+    200,
+    200,
+    vim.schedule_wrap(function()
+      if self.done then
+        return
+      end
+      if self.ch.time_limit and self:elapsed() > self.ch.time_limit then
+        self:finish(false, "Out of time")
+        return
+      end
+      self:hud()
+    end)
+  )
+  self:hud()
+end
+
+function Game:result(success, reason)
+  return {
+    id = self.ch.id,
+    success = success,
+    reason = reason,
+    keys = self.counter and self.counter.count or 0,
+    log = self.counter and vim.deepcopy(self.counter.log) or {},
+    time = self:elapsed(),
+    par = self.ch.par,
+  }
+end
+
+function Game:finish(success, reason)
+  if self.done then
+    return
+  end
+  self.done = true
+  self.t_end = util.now()
+  local res = self:result(success, reason)
+  self:stop()
+  self:hud()
+  if vim.api.nvim_get_mode().mode ~= "n" then
+    vim.cmd("stopinsert")
+    vim.api.nvim_feedkeys(util.termcodes("<Esc>"), "n", false)
+  end
+  vim.schedule(function()
+    if self.on_done then
+      self.on_done(res)
+    end
+  end)
+end
+
+function Game:stop()
+  keys.stop()
+  if self.timer then
+    self.timer:stop()
+    self.timer:close()
+    self.timer = nil
+  end
+  if self.group then
+    pcall(vim.api.nvim_del_augroup_by_id, self.group)
+    self.group = nil
+  end
+end
+
+--- Remove buffers and the target split.
+function Game:destroy()
+  self.done = true
+  self:stop()
+  if self.twin and vim.api.nvim_win_is_valid(self.twin) then
+    pcall(vim.api.nvim_win_close, self.twin, true)
+  end
+  if self.win and vim.api.nvim_win_is_valid(self.win) and vim.api.nvim_win_get_buf(self.win) == self.buf then
+    local placeholder = vim.api.nvim_create_buf(false, true)
+    vim.bo[placeholder].bufhidden = "wipe"
+    vim.api.nvim_win_set_buf(self.win, placeholder)
+  end
+  for _, b in ipairs({ self.tbuf, self.buf }) do
+    if b and vim.api.nvim_buf_is_valid(b) then
+      pcall(vim.api.nvim_buf_delete, b, { force = true })
+    end
+  end
+  buffer.restore_globals()
+end
+
+M.Game = Game
+return M

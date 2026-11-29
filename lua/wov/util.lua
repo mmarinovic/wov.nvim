@@ -1,0 +1,105 @@
+local M = {}
+
+--- Split a key notation string into keystrokes: "3wciw<Esc>" -> { "3", "w", "c", "i", "w", "<Esc>" }.
+--- `<...>` groups count as one key only if they look like real key notation.
+---@param keys string
+---@return string[]
+function M.tokenize(keys)
+  local out, i = {}, 1
+  while i <= #keys do
+    local tok = keys:match("^<[%a%d%-]+>", i)
+    if tok and #tok > 2 then
+      out[#out + 1] = tok
+      i = i + #tok
+    else
+      local ch = keys:match("^[%z\1-\127\194-\244][\128-\191]*", i)
+      out[#out + 1] = ch
+      i = i + #ch
+    end
+  end
+  return out
+end
+
+---@param keys string|string[]
+function M.count_keys(keys)
+  if type(keys) == "table" then
+    local n = 0
+    for _, k in ipairs(keys) do
+      n = n + M.count_keys(k)
+    end
+    return n
+  end
+  return #M.tokenize(keys)
+end
+
+---@param keys string|string[]
+function M.join(keys)
+  return type(keys) == "table" and table.concat(keys) or keys
+end
+
+function M.termcodes(keys)
+  return vim.api.nvim_replace_termcodes(keys, true, false, true)
+end
+
+--- Small deterministic PRNG (LCG) so generated content is stable across runs.
+function M.rng(seed)
+  local state = seed % 2147483647
+  if state <= 0 then
+    state = state + 2147483646
+  end
+  return function(a, b)
+    state = (state * 16807) % 2147483647
+    local f = (state - 1) / 2147483646
+    if not a then
+      return f
+    end
+    return a + math.floor(f * (b - a + 1))
+  end
+end
+
+function M.seed_of(str)
+  local h = 5381
+  for i = 1, #str do
+    h = (h * 33 + str:byte(i)) % 2147483647
+  end
+  return h
+end
+
+---@generic T
+---@param list T[]
+---@param rand? fun(a:integer,b:integer):integer
+---@return T[]
+function M.shuffle(list, rand)
+  rand = rand or math.random
+  local t = vim.list_extend({}, list)
+  for i = #t, 2, -1 do
+    local j = rand(1, i)
+    t[i], t[j] = t[j], t[i]
+  end
+  return t
+end
+
+function M.fmt_time(sec)
+  sec = math.max(0, sec or 0)
+  return string.format("%d:%04.1f", math.floor(sec / 60), sec % 60)
+end
+
+function M.now()
+  return vim.uv.hrtime() / 1e9
+end
+
+--- Display width of a string.
+function M.width(s)
+  return vim.api.nvim_strwidth(s)
+end
+
+function M.pad(s, w)
+  return s .. string.rep(" ", math.max(0, w - M.width(s)))
+end
+
+function M.center(s, w)
+  local left = math.floor((w - M.width(s)) / 2)
+  return string.rep(" ", math.max(0, left)) .. s
+end
+
+return M
