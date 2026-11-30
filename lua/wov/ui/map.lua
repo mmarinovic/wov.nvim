@@ -29,7 +29,9 @@ local function zone_status(z)
   return "in progress", "WovStar"
 end
 
-local function build()
+--- Build the map lines. `pad` blank lines go above the key hints, so the
+--- window keeps one height whichever zone is selected.
+local function build(pad)
   local d = progress.get()
   local lines, marks = {}, {}
   local zone_rows = {}
@@ -95,6 +97,7 @@ local function build()
   add({ { "  " .. string.rep("─", WIDTH - 4), "WovMuted" } })
 
   local z = zones[selected]
+  local keys_line
   if z then
     add({ { "  " .. z.name, "WovTitle" } })
     para("", z.tagline, "WovMuted")
@@ -115,7 +118,7 @@ local function build()
       local nq = world.next_quest(z)
       local who = z.giver and z.giver.name or "the quest giver"
       local enter = nq and ("talk to " .. who) or (world.boss_beaten(z) and "fight the boss again" or "face the boss")
-      add({
+      keys_line = {
         { "  ⏎", "WovKey" },
         { " " .. enter .. "   ", "WovMuted" },
         { "1-" .. #z.quests, "WovKey" },
@@ -126,14 +129,20 @@ local function build()
         { world.boss_beaten(z) and z.side and " side quest   " or "", "WovMuted" },
         { "q", "WovKey" },
         { " close", "WovMuted" },
-      })
+      }
     else
       local prev_zone = content.get(content.order[z.num - 1])
       para("Locked", string.format("Defeat %s in %s to open the way.", prev_zone.boss.name, prev_zone.name), "WovLocked")
       para("You learn", z.learn or z.skills, "WovLocked")
       add({ { "" } })
-      add({ { "  q", "WovKey" }, { " close", "WovMuted" } })
+      keys_line = { { "  q", "WovKey" }, { " close", "WovMuted" } }
     end
+  end
+  for _ = 1, pad or 0 do
+    add({ { "" } })
+  end
+  if keys_line then
+    add(keys_line)
   end
   add({ { "" } })
   return lines, marks
@@ -157,8 +166,23 @@ function M.open(play)
   vim.b[buf].completion = false
   local win
 
+  -- The tallest zone sets the height for all of them.
+  local function tallest()
+    local keep, most = selected, 0
+    for i = 1, #zones do
+      selected = i
+      most = math.max(most, #build())
+    end
+    selected = keep
+    return most
+  end
+
   local function render()
     local lines, marks = build()
+    local most = tallest()
+    if #lines < most then
+      lines, marks = build(most - #lines)
+    end
     vim.bo[buf].modifiable = true
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     vim.bo[buf].modifiable = false
