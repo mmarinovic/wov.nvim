@@ -382,6 +382,7 @@ function Game:panel()
   if ctx.skills then
     add({ { " use      ", "WovMuted" }, { ctx.skills, "WovKey" } })
   end
+  add({ { " map      ", "WovMuted" }, { ":WoV", "WovKey" }, { "  (ends quest)", "WovMuted" } })
 
   if not (self.pbuf and vim.api.nvim_buf_is_valid(self.pbuf)) then
     self.pbuf = vim.api.nvim_create_buf(false, true)

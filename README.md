@@ -136,7 +136,7 @@ Progress is saved as JSON in `stdpath("data")/wov/progress.json`
 ## Commands
 
 ```
-:WoV               world map
+:WoV               world map (from inside a quest: leave it and open the map)
 :WoV play {zone} [n]   talk to the quest giver for the next (or nth) quest
 :WoV boss {zone}   face a zone's boss
 :WoV daily         the daily quest

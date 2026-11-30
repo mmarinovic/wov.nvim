@@ -349,6 +349,13 @@ function M.boss(zone_q)
 end
 
 function M.map()
+  -- From inside a game, :WoV leaves the game and goes back to the map.
+  local session = require("wov.session")
+  if session.active() then
+    session.quit(false)
+    vim.schedule(M.map)
+    return
+  end
   require("wov.ui.map").open({
     daily = M.daily,
     log = M.log,
