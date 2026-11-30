@@ -133,6 +133,16 @@ return {
     "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>",
     "w", "b", "e", "W", "B", "E", "0", "^", "$", "G", "gg", "H", "M", "L",
     "f", "F", "t", "T", "{", "}", "+", "-", "_", "|", "<CR>", "<BS>", "/", "?", "n", "N",
+    "i", "a", "I", "A", "o", "O",
+  },
+  -- Friendlier words than "not allowed" for keys a beginner presses by habit.
+  forbid_notes = {
+    i = "i starts typing (insert mode). Here you walk: stay in normal mode and use h j k l.",
+    a = "a starts typing (insert mode). Here you walk: stay in normal mode and use h j k l.",
+    I = "I starts typing (insert mode). Here you walk with h j k l.",
+    A = "A starts typing (insert mode). Here you walk with h j k l.",
+    o = "o opens a new line to type on. Here you walk with h j k l.",
+    O = "O opens a new line to type on. Here you walk with h j k l.",
   },
   quests = {
     {
@@ -140,6 +150,8 @@ return {
       talk = {
         "Ah, you're awake. Arrow keys? You won't need them. They don't work in this forest anyway.",
         "Rest your right hand on j k l ;. Feel the little bump on j? That's home. Your index finger lives there.",
+        "h is on the left, so it goes left. l is on the right, so it goes right. j has a tail hanging down: down. k reaches up: up.",
+        "One rule of the forest: these keys walk only in normal mode, where you start. If letters start appearing instead, you're typing (insert mode). Press Esc and you're walking again.",
         "We foresters write everything down as code. Don't read it yet, just walk through it.",
         "Three lanterns hang on every page. Walk onto the glowing one, then the dim ◇ shows the next.",
       },

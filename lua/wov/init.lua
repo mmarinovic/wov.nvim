@@ -25,6 +25,7 @@ local function zone_ctx(zone, title)
     title = title,
     goal = zone.goal,
     forbid = zone.forbid,
+    forbid_notes = zone.forbid_notes,
     glyph = zone.glyph,
     glyph_next = zone.glyph_next,
     scenery = zone.scenery,

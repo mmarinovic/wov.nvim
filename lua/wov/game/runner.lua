@@ -83,7 +83,7 @@ function Game:mount(win)
   for _, lhs in ipairs(self:forbidden()) do
     local modes = lhs:sub(1, 1) == "<" and { "n", "x", "o", "i" } or { "n", "x", "o" }
     vim.keymap.set(modes, lhs, function()
-      self:flash(lhs .. " is not allowed here")
+      self:flash((self.ctx.forbid_notes or {})[lhs] or (lhs .. " is not allowed here"))
     end, { buffer = self.buf, nowait = true })
   end
 
@@ -262,7 +262,7 @@ end
 
 function Game:flash(msg)
   self.flash_msg = msg
-  self.flash_until = util.now() + 1.6
+  self.flash_until = util.now() + 1.6 + #msg / 25
   self:hud()
 end
 
@@ -355,18 +355,19 @@ function Game:panel()
     add({ { "   challenge " .. ctx.progress:gsub("/", " of "), "WovMuted" } })
   end
   add({ { "" } })
-  -- Goal, wrapped to the panel width.
-  local goal = ch.goal or ctx.goal or "Reach the highlighted spot"
-  local line = ""
-  for word in goal:gmatch("%S+") do
-    if #line + #word + 1 > inner - 1 and line ~= "" then
-      add({ { " " .. line } })
-      line = word
-    else
-      line = line == "" and word or (line .. " " .. word)
+  local function para(text, group)
+    local line = ""
+    for word in text:gmatch("%S+") do
+      if #line + #word + 1 > inner - 1 and line ~= "" then
+        add({ { " " .. line, group } })
+        line = word
+      else
+        line = line == "" and word or (line .. " " .. word)
+      end
     end
+    add({ { " " .. line, group } })
   end
-  add({ { " " .. line } })
+  para(ch.goal or ctx.goal or "Reach the highlighted spot")
   add({ { "" } })
   local glyph, nextg = ctx.glyph or "◆", ctx.glyph_next or "◇"
   local row = {}
@@ -383,6 +384,10 @@ function Game:panel()
     add({ { " use      ", "WovMuted" }, { ctx.skills, "WovKey" } })
   end
   add({ { " map      ", "WovMuted" }, { ":WoV", "WovKey" }, { "  (ends quest)", "WovMuted" } })
+  if self.flash_msg and util.now() < (self.flash_until or 0) then
+    add({ { "" } })
+    para(self.flash_msg, "WovFlash")
+  end
 
   if not (self.pbuf and vim.api.nvim_buf_is_valid(self.pbuf)) then
     self.pbuf = vim.api.nvim_create_buf(false, true)
