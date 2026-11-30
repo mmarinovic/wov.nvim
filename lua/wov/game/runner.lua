@@ -73,6 +73,9 @@ function Game:mount(win)
   vim.api.nvim_win_set_buf(win, self.buf)
   buffer.setup_win(win)
   buffer.apply_globals()
+  if ch.scrolloff then
+    vim.wo[win].scrolloff = ch.scrolloff
+  end
 
   for _, lhs in ipairs(mouse_keys) do
     vim.keymap.set({ "n", "x", "o", "i" }, lhs, "<Nop>", { buffer = self.buf })
@@ -138,11 +141,17 @@ function Game:scenery()
   for _, t in ipairs(self.targets) do
     keep[t[1] .. ":" .. t[2]] = true
   end
+  -- On a page of code, trees only grow in the indentation, so no code is hidden.
+  local code = self.ch.ft ~= "text"
   for r, line in ipairs(self.ch.start) do
-    vim.api.nvim_buf_set_extmark(self.buf, ns_scene, r - 1, 0, { end_col = #line, hl_group = "WovGround", priority = 50 })
+    if not code then
+      vim.api.nvim_buf_set_extmark(self.buf, ns_scene, r - 1, 0, { end_col = #line, hl_group = "WovGround", priority = 50 })
+    end
+    local indent = #line:match("^ *")
     for _, b in ipairs(vim.str_utf_pos(line)) do
       local col = b - 1
-      if not keep[r .. ":" .. col] and rand() < sc.density then
+      local ok = not code or (col < indent - 1 and col % 2 == 0)
+      if ok and not keep[r .. ":" .. col] and rand() < (code and sc.density * 0.6 or sc.density) then
         vim.api.nvim_buf_set_extmark(self.buf, ns_scene, r - 1, col, {
           virt_text = { { sc.glyphs[rand(1, #sc.glyphs)], sc.group } },
           virt_text_pos = "overlay",
@@ -161,7 +170,23 @@ function Game:render()
         local line = vim.api.nvim_buf_get_lines(self.buf, t[1] - 1, t[1], false)[1] or ""
         local cur = i == self.ti
         local group = cur and "WovTarget" or "WovTargetNext"
-        if self.ctx.glyph then
+        if self.ctx.glyph and self.ch.mark == "highlight" then
+          -- Code pages: light up the character itself (the text stays
+          -- readable) and hang the lantern at the end of the line.
+          local len = #(line:sub(t[2] + 1):match("^[%z\1-\127\194-\244][\128-\191]*") or "")
+          vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
+            end_col = t[2] + math.max(len, 1),
+            hl_group = cur and "WovTarget" or "WovTargetNext",
+            priority = cur and 300 or 250,
+          })
+          vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, 0, {
+            virt_text = {
+              { "  " .. (cur and self.ctx.glyph or (self.ctx.glyph_next or "○")), cur and "WovLantern" or "WovLanternNext" },
+            },
+            virt_text_pos = "eol",
+            priority = cur and 300 or 250,
+          })
+        elseif self.ctx.glyph then
           local g = cur and self.ctx.glyph or (self.ctx.glyph_next or "○")
           vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
             virt_text = { { g, group } },
@@ -260,6 +285,16 @@ function Game:hud()
   }
   if self.ch.kind == "move" and #self.targets > 1 then
     parts[#parts + 1] = "%#WovHudMuted#  ◆ " .. (self.ti - 1) .. "/" .. #self.targets
+  end
+  -- Point the way when the current target is scrolled out of view.
+  local tg = self.ch.kind == "move" and self.targets[self.ti]
+  if type(tg) == "table" then
+    local top, bot = vim.fn.line("w0", self.win), vim.fn.line("w$", self.win)
+    if tg[1] < top then
+      parts[#parts + 1] = "%#WovHudOver#  ▲ " .. (top - tg[1]) .. " above view"
+    elseif tg[1] > bot then
+      parts[#parts + 1] = "%#WovHudOver#  ▼ " .. (tg[1] - bot) .. " below view"
+    end
   end
   parts[#parts + 1] = "%#WovHudTitle#  ⚔ " .. esc(ctx.title or ch.id)
   if ctx.progress then

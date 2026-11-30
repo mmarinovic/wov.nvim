@@ -1,86 +1,118 @@
--- Zone 1: Homerow Forest. h j k l only. Grids are generated from fixed
--- seeds, so every challenge is stable (and tested), but each one differs.
+-- Zone 1: Homerow Forest. h j k l only, on pages of real code (TypeScript and
+-- Lua, 60-100 lines). The forest keeps its records as code, so you learn to
+-- move through the text you will read every day. Lanterns are placed from
+-- fixed seeds, so every challenge is stable (and tested), but each differs.
+-- Par comes from wov.hjkl, an exact solver that models how j and k clamp to
+-- short lines and remember the wanted column.
 
+local hjkl = require("wov.hjkl")
+local pages = require("wov.content.meadows_pages")
 local util = require("wov.util")
 
-local DOT = "·" -- 2 bytes in UTF-8
-local W = #DOT
+local DIGITS = { "1", "2", "3", "4", "5", "6", "7", "8", "9" }
 
-local function axis(n, pos, neg, counts)
-  if n == 0 then
-    return ""
+local page_lines = {}
+local function lines_of(name)
+  if not page_lines[name] then
+    page_lines[name] = vim.split(pages[name].text:gsub("\n$", ""), "\n", { plain = true })
   end
-  local key = n > 0 and pos or neg
-  n = math.abs(n)
-  if counts and n > 2 then
-    return n .. key
-  end
-  return string.rep(key, n)
+  return page_lines[name]
 end
 
---- Build a grid challenge. Positions are { row, char_col } (1-based row, 0-based char).
-local function grid(id, opts, rand)
+--- Build a field: lanterns on characters of a page of code.
+--- opts: targets, rows = { min, max } rows between lanterns, cols = max column
+--- jump, counts, gentle (par must equal the plain walking distance, so no
+--- trick with short lines is needed), time_limit, hint.
+local function field(id, page, opts, rand)
   rand = rand or util.rng(util.seed_of(id))
-  local rows, cols = opts.rows, opts.cols
-  local line = string.rep(DOT, cols)
-  local start = {}
-  for i = 1, rows do
-    start[i] = line
-  end
-  local function pick(avoid)
-    while true do
-      local p = { rand(1, rows), rand(0, cols - 1) }
-      local ok = true
-      for _, q in ipairs(avoid) do
-        local d = math.abs(p[1] - q[1]) + math.abs(p[2] - q[2])
-        if d < (opts.min_dist or 2) or d > (opts.max_dist or 1e9) and q == avoid[#avoid] then
-          ok = false
-        end
-      end
-      if ok then
-        return p
+  local lines = lines_of(page)
+  local cells = {}
+  for r, line in ipairs(lines) do
+    for c = 0, #line - 1 do
+      if line:sub(c + 1, c + 1):match("%S") then
+        cells[#cells + 1] = { r, c }
       end
     end
   end
-  local cur = pick({})
-  local seen = { cur }
-  local targets, segments = {}, {}
-  local at = cur
-  for _ = 1, opts.targets do
-    local t = pick(seen)
-    seen[#seen + 1] = t
-    segments[#segments + 1] = axis(t[1] - at[1], "j", "k", opts.counts) .. axis(t[2] - at[2], "l", "h", opts.counts)
-    targets[#targets + 1] = { t[1], t[2] * W }
-    at = t
+  for _ = 1, 200 do
+    local cur = cells[rand(1, #cells)]
+    local at = { cur[1], cur[2], cur[2] }
+    local seen = { [cur[1] .. ":" .. cur[2]] = true }
+    local targets, segments, par = {}, {}, 0
+    for _ = 1, opts.targets do
+      local found
+      for _ = 1, 400 do
+        local t = cells[rand(1, #cells)]
+        local dr, dc = math.abs(t[1] - at[1]), math.abs(t[2] - at[2])
+        if not seen[t[1] .. ":" .. t[2]] and dr >= opts.rows[1] and dr <= opts.rows[2] and dc <= opts.cols
+          and dr + dc >= (opts.min_dist or 3) then
+          local cost, keys, reached = hjkl.route(lines, at, t, opts.counts)
+          if not opts.gentle then
+            found = { t, cost, keys, reached }
+            break
+          elseif cost == dr + dc then
+            -- Show the plainest route: rows then columns, or the other way.
+            local v = string.rep(t[1] > at[1] and "j" or "k", dr)
+            local h = string.rep(t[2] > at[2] and "l" or "h", dc)
+            for _, k in ipairs({ v .. h, h .. v }) do
+              local s = hjkl.walk(lines, at, k)
+              if s[1] == t[1] and s[2] == t[2] then
+                keys, reached = k, s
+                break
+              end
+            end
+            found = { t, cost, keys, reached }
+            break
+          end
+        end
+      end
+      if not found then
+        break
+      end
+      local t = found[1]
+      seen[t[1] .. ":" .. t[2]] = true
+      targets[#targets + 1] = { t[1], t[2] }
+      segments[#segments + 1] = found[3]
+      par = par + found[2]
+      at = found[4]
+    end
+    if #targets == opts.targets then
+      return {
+        id = id,
+        kind = "move",
+        ft = pages[page].ft,
+        start = vim.deepcopy(lines),
+        cursor = { cur[1], cur[2] },
+        target = targets,
+        solution = segments,
+        par = par,
+        mark = "highlight",
+        scrolloff = 6,
+        forbid = not opts.counts and DIGITS or nil,
+        hint = opts.hint,
+        time_limit = opts.time_limit,
+      }
+    end
   end
-  return {
-    id = id,
-    kind = "move",
-    ft = "text",
-    start = start,
-    cursor = { cur[1], cur[2] * W },
-    target = #targets == 1 and targets[1] or targets,
-    solution = #segments == 1 and segments[1] or segments,
-    par = util.count_keys(segments),
-    hint = opts.hint,
-    time_limit = opts.time_limit,
-  }
+  error(id .. ": could not place lanterns")
 end
 
-local function quest(prefix, n, opts)
-  local list = {}
-  for i = 1, n do
-    list[i] = grid(string.format("%s.%02d", prefix, i), opts)
+local function quest(prefix, list, opts)
+  local out = {}
+  for i, page in ipairs(list) do
+    out[i] = field(string.format("%s.%02d", prefix, i), page, opts)
   end
-  return list
+  return out
 end
+
+local ALL = { "lantern", "trail", "ranger", "camp", "weather", "hollow" }
 
 return {
   id = "meadows",
   name = "Homerow Forest",
   tagline = "A quiet starter forest. Every journey begins with a single j.",
-  story = "You wake at the forest edge with four keys and no arrows. Follow the glowing marks through the trees to the Old Hollow.",
-  learn = "Move the cursor with h j k l, your fingers never leave the home row. Then multiply moves with counts like 7j.",
+  story = "You wake at the forest edge with four keys and no arrows. The foresters keep their records as code; follow the glowing lanterns through the pages to the Old Hollow.",
+  learn = "Move the cursor with h j k l through real pages of code, fingers on the home row. Then multiply moves with counts like 7j.",
   motions = { "h", "j", "k", "l" },
   scenery = "forest",
   giver = {
@@ -108,28 +140,31 @@ return {
       talk = {
         "Ah, you're awake. Arrow keys? You won't need them. They don't work in this forest anyway.",
         "Rest your right hand on j k l ;. Feel the little bump on j? That's home. Your index finger lives there.",
-        "The lanterns along the forest edge have gone dark. Walk onto each glowing one to light it.",
+        "We foresters write everything down as code. Don't read it yet, just walk through it.",
+        "Three lanterns hang on every page. Walk onto the glowing one, then the dim ◇ shows the next.",
       },
       teach = {
         keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" } },
         hands = "Index finger on j (the bump), middle on k, ring on l. Index reaches left for h. Eyes on the screen.",
-        job = "Walk onto the glowing ◆. One lantern per clearing, six clearings.",
+        job = "Walk onto each glowing letter, in order. Three lanterns per page, six pages. No numbers yet.",
       },
-      challenges = quest("meadows.q1", 6, { rows = 7, cols = 20, targets = 1, min_dist = 2, max_dist = 7,
+      challenges = quest("meadows.q1", { "lantern", "trail", "ranger", "lantern", "trail", "ranger" }, {
+        targets = 3, rows = { 1, 4 }, cols = 6, min_dist = 3, gentle = true,
         hint = "j looks like a hook pointing down. k is up." }),
     },
     {
       name = "Mossy Trail",
       talk = {
-        "Further in, the lanterns come in threes. The dim ◇ shows where to go next.",
-        "Plan before you move. A straight line costs fewer steps than a wiggle.",
+        "Further in, the lanterns come in fours and the pages get longer.",
+        "Plan before you move. A straight line costs fewer steps than a wiggle. Short lines pull you left, but j and k remember where you wanted to be.",
       },
       teach = {
         keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" } },
         hands = "Keep your wrist still. Only the fingers move.",
-        job = "Light three lanterns in order, by the shortest path.",
+        job = "Light four lanterns per page, in order, by the shortest path.",
       },
-      challenges = quest("meadows.q2", 6, { rows = 9, cols = 26, targets = 3, min_dist = 3, max_dist = 9,
+      challenges = quest("meadows.q2", { "camp", "weather", "lantern", "trail", "ranger", "camp" }, {
+        targets = 4, rows = { 1, 6 }, cols = 10, min_dist = 4, gentle = true,
         hint = "Go straight: rows first, then columns." }),
     },
     {
@@ -142,10 +177,11 @@ return {
       teach = {
         keys = { { "7j", "7 ↓" }, { "4k", "4 ↑" }, { "12l", "12 →" } },
         hands = "Reach up to the number row with the nearest finger, then straight back home.",
-        job = "Light three lanterns per field. Use counts for the long walks.",
+        job = "Four lanterns per page, far apart. Use counts for the long walks.",
       },
-      challenges = quest("meadows.q3", 6, { rows = 14, cols = 36, targets = 3, min_dist = 8, counts = true,
-        hint = "Count the rows (relative numbers help), then type the count before j or k." }),
+      challenges = quest("meadows.q3", { "ranger", "hollow", "weather", "trail", "camp", "lantern" }, {
+        targets = 4, rows = { 6, 24 }, cols = 20, min_dist = 8, counts = true,
+        hint = "Read the relative number on the left, type it, then j or k." }),
     },
     {
       name = "Fern Hollow",
@@ -153,15 +189,16 @@ return {
       optional = true,
       counts = true,
       talk = {
-        "Fern Hollow is where foresters practise. Same keys, bigger fields, four lanterns at a time.",
+        "Fern Hollow is where foresters practise. Same keys, longer pages, five lanterns at a time.",
         "Nobody's watching, so take your time. Then take less of it.",
       },
       teach = {
         keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" }, { "5j", "count" } },
         hands = "If your hand drifts, find the bump on j again.",
-        job = "Light four lanterns per field. Use counts where they save keys.",
+        job = "Light five lanterns per page. Use counts where they save keys.",
       },
-      challenges = quest("meadows.q4", 6, { rows = 12, cols = 32, targets = 4, min_dist = 4, counts = true,
+      challenges = quest("meadows.q4", { "camp", "weather", "camp", "weather", "camp", "weather" }, {
+        targets = 5, rows = { 2, 20 }, cols = 24, min_dist = 4, counts = true,
         hint = "Short hops: repeat the key. Long walks: type a count." }),
     },
     {
@@ -170,15 +207,16 @@ return {
       optional = true,
       counts = true,
       talk = {
-        "Night falls on the forest. The lanterns still need lighting, and now there are five per field.",
+        "Night falls on the forest. The lanterns still need lighting, and now there are six per page.",
         "Mix everything you've learned: short hops, long counted walks, and no wasted steps.",
       },
       teach = {
         keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" }, { "12l", "count" } },
         hands = "Count with your eyes before your fingers move.",
-        job = "Five lanterns per field, 45 seconds each.",
+        job = "Six lanterns per page, 45 seconds each.",
       },
-      challenges = quest("meadows.q5", 6, { rows = 15, cols = 40, targets = 5, min_dist = 6, counts = true,
+      challenges = quest("meadows.q5", ALL, {
+        targets = 6, rows = { 1, 30 }, cols = 40, min_dist = 6, counts = true,
         time_limit = 45, hint = "Plan the whole route first, then go." }),
     },
   },
@@ -186,15 +224,15 @@ return {
   side_teach = {
     keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" }, { "7j", "count" } },
     hands = "Home row. Always home row.",
-    job = "Five fresh fields of lanterns. Beat par for the bonus.",
+    job = "Five fresh pages of lanterns. Beat par for the bonus.",
   },
   side = function(rand)
     local list = {}
     for i = 1, 5 do
-      list[i] = grid("meadows.side." .. i, {
-        rows = rand(8, 15),
-        cols = rand(20, 40),
-        targets = rand(2, 5),
+      list[i] = field("meadows.side." .. i, ALL[rand(1, #ALL)], {
+        targets = rand(3, 6),
+        rows = { 1, rand(10, 30) },
+        cols = 30,
         min_dist = 4,
         counts = true,
         hint = "Counts for long walks, single keys for short hops.",
@@ -205,7 +243,7 @@ return {
   boss = {
     name = "The Hollow Stag",
     talk = {
-        "Once a day the Hollow Stag runs through the Old Hollow and leaves eight glowing tracks.",
+        "Once a day the Hollow Stag runs through the Old Hollow and leaves eight glowing tracks, all over its page.",
         "Follow every track before they fade. You have sixty seconds. Use counts, not hammering.",
     },
     teach = {
@@ -213,7 +251,7 @@ return {
       hands = "Home row, eyes on the screen. Read the relative numbers.",
       job = "Collect all 8 tracks in 60 seconds.",
     },
-    challenge = grid("meadows.boss", { rows = 16, cols = 44, targets = 8, min_dist = 6, counts = true,
-      time_limit = 60, hint = "Read the relative number, type it, then j or k." }),
+    challenge = field("meadows.boss", "hollow", { targets = 8, rows = { 4, 30 }, cols = 40, min_dist = 6,
+      counts = true, time_limit = 60, hint = "Read the relative number, type it, then j or k." }),
   },
 }

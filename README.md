@@ -68,11 +68,17 @@ offer the quest:
 Then you play. The bar at the top counts your keys against par and runs the clock:
 
 ```
- keys 4/6  ⏱ 0:03.1  ⚔ Homerow Forest · The Forest Edge 2/6   Collect the glowing ◆
-  2 ♣·········♠···♣♠♣···
-  1 ·····◆···········♠··
-3   ·····♣·····♠·♣·♠··♣♣
+ keys 6/18  ⏱ 0:04.2  ◆ 1/3  ⚔ Homerow Forest · The Forest Edge 1/6
+  4 ♣ total(animal: string): number {   ◇
+  3     return this.sightings
+  2       .filter((s) => s.animal === animal)   ◆
+  1       .reduce((sum, s) => sum + s.count, 0);
+31  ♣ }
 ```
+
+In Homerow Forest the field is a page of real code (60-100 lines of TypeScript or Lua). The
+glowing letter is the lantern to reach; ◇ marks the next ones. Par comes from an exact solver
+that knows how `j` and `k` clamp to short lines and remember the column you wanted.
 
 There are two kinds of challenge:
 
@@ -87,7 +93,7 @@ hint if you were far over par. `⏎` next, `r` retry, `q` back to the map.
 
 | # | Zone | You learn |
 |---|---|---|
-| 1 | Homerow Forest | `h j k l`, counts like `7j` |
+| 1 | Homerow Forest | `h j k l`, counts like `7j`, on pages of real TypeScript and Lua |
 | 2 | Wordwood | `w b e ge`, `W B E`, `3w` |
 | 3 | Findfar Cliffs | `0 ^ $`, `f F t T`, `; ,` |
 | 4 | Insertia | `i a I A o O`, `<Esc>`, insert-mode `Ctrl-w` / `Ctrl-u` |
