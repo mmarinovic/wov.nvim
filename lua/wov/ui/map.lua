@@ -12,7 +12,7 @@ local xp = require("wov.xp")
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("wov_map")
-local WIDTH = 72
+local WIDTH = 80
 
 local selected = nil
 
@@ -106,14 +106,12 @@ local function build(pad)
       para("Story", z.story or "")
       para("You learn", z.learn or z.skills)
       add({ { "" } })
-      local trail = { { "  Trail      ", "WovMuted" } }
-      vim.list_extend(
-        trail,
-        dialog.trail(z, world.boss_open(z) and "boss" or (world.next_quest(z) or 1), function(qi)
-          return world.quest_done(z, qi)
-        end)
-      )
-      add(trail)
+      local stops = dialog.trail(z, world.boss_open(z) and "boss" or (world.next_quest(z) or 1), function(qi)
+        return world.quest_done(z, qi)
+      end)
+      for _, l in ipairs(dialog.trail_lines({ "  Trail      ", "WovMuted" }, stops, WIDTH - 4)) do
+        add(l)
+      end
       add({ { "" } })
       local nq = world.next_quest(z)
       local who = z.giver and z.giver.name or "the quest giver"

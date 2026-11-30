@@ -11,7 +11,7 @@ local ns = vim.api.nvim_create_namespace("wov_game")
 local ns_scene = vim.api.nvim_create_namespace("wov_scene")
 
 local scenery = {
-  forest = { glyphs = { "♣", "♣", "♠", "♣", "⸙" }, density = 0.16, group = "WovTree" },
+  forest = { glyphs = { "♣", "♣", "♠", "♣", "♠" }, density = 0.16, group = "WovTree" },
 }
 
 local mouse_keys = {

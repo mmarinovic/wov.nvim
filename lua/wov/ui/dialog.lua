@@ -69,6 +69,31 @@ function M.trail(zone, at, done)
   return chunks
 end
 
+--- Lay out a trail on as many lines as it needs. `prefix` starts the first
+--- line; later lines are indented to the same width. Breaks only between
+--- stops, so a quest name never splits.
+function M.trail_lines(prefix, chunks, width)
+  local indent = string.rep(" ", util.width(prefix[1]))
+  local lines, line, used = {}, { prefix }, util.width(prefix[1])
+  local i = 1
+  while i <= #chunks do
+    local stop, sep = chunks[i], chunks[i + 1]
+    local w = util.width(stop[1]) + (sep and util.width(sep[1]) or 0)
+    if used + w > width and #line > 1 then
+      lines[#lines + 1] = line
+      line, used = { { indent } }, #indent
+    end
+    line[#line + 1] = stop
+    if sep then
+      line[#line + 1] = sep
+    end
+    used = used + w
+    i = i + 2
+  end
+  lines[#lines + 1] = line
+  return lines
+end
+
 ---@class wov.DialogOpts
 ---@field giver { name: string, portrait: string[] }
 ---@field pages string[] speech
@@ -120,9 +145,9 @@ local function build_offer(o)
   add({ { "  ⚑ QUEST  ", "WovStar" }, { o.title, "WovTitle" } })
   add({ { "  " .. o.subtitle, "WovMuted" } })
   add({ { "" } })
-  local trail = { { "  " } }
-  vim.list_extend(trail, o.trail)
-  add(trail)
+  for _, l in ipairs(M.trail_lines({ "  " }, o.trail, WIDTH - 4)) do
+    add(l)
+  end
   add({ { "" } })
   local caps = M.keycaps(o.teach.keys or {})
   for i, l in ipairs(caps) do
@@ -152,6 +177,7 @@ function M.show(opts)
   vim.bo[buf].bufhidden = "wipe"
   vim.b[buf].completion = false
   local win
+  require("wov.hl").ensure()
   local page, shown = 1, 0
   local timer = vim.uv.new_timer()
   local closed = false
