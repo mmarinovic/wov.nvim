@@ -1,88 +1,78 @@
+<div align="center">
+
+<img src="assets/logo.svg" width="160" alt="World of Vim logo: a shield with h j k l keycaps around a glowing lantern">
+
 # World of Vim
 
-A Neovim plugin that teaches Vim from zero to expert as a small RPG. You walk through ten
-zones, talk to quest givers, clear challenges, earn XP and stars, beat a boss to open the next
-zone, and keep your edge sharp with daily drills and golf in the Arena.
+**Learn Vim as a small RPG, without leaving Neovim.**
 
-Everything happens inside Neovim: floating windows, highlights and virtual text. No Nerd Font
-needed and no runtime dependencies. Requires Neovim 0.10 or newer (0.11+ recommended).
+Walk through ten zones, talk to quest givers, light lanterns with `h j k l`, beat bosses,<br>
+earn XP and stars, and keep sharp with daily drills and keystroke golf.
+
+![Neovim 0.10+](https://img.shields.io/badge/Neovim-0.10%2B-57A143?logo=neovim&logoColor=white)
+![Lua](https://img.shields.io/badge/Made%20with-Lua-2C2D72?logo=lua&logoColor=white)
+![No dependencies](https://img.shields.io/badge/dependencies-none-e0af68)
+![Challenges](https://img.shields.io/badge/challenges-310%20%2B%20endless-7aa2f7)
+
+</div>
+
+<p align="center">
+  <img src="assets/game.png" width="860" alt="A Homerow Forest challenge: a page of Lua with a glowing lantern letter, the quest panel in the corner showing lanterns 1 of 4, keys 16 / par 40">
+</p>
+
+## Why
+
+You already know *what* Vim can do. The hard part is making it automatic. World of Vim turns
+practice into a game with honest scoring: every challenge has a **par** (the fewest keys that
+can do it, worked out by a solver), and your keys are counted live. Beat par, beat the clock,
+earn three stars.
+
+- **10 zones, 310 challenges**, from `h j k l` to macros, each zone with a quest giver and a boss
+- **Real text**: pages of TypeScript, Lua and prose, not toy grids
+- **Fair par**: every challenge is replayed in the test suite to prove its par is reachable
+- **Endless side quests**, freshly generated, plus a daily quest built from your weak spots
+- **The Arena**: keystroke golf, every trick allowed
+- **Strict mode** that nudges you off `jjjj` in your everyday editing
+- Runs inside Neovim with floats and highlights. No Nerd Font, no dependencies.
 
 ## Install
 
-LazyVim, as a local plugin while developing:
+Requires Neovim 0.10 or newer (0.11+ recommended). With
+[lazy.nvim](https://github.com/folke/lazy.nvim), LazyVim included:
 
 ```lua
 -- ~/.config/nvim/lua/plugins/wov.lua
-return { dir = "~/Projects/personal/wov.nvim", cmd = "WoV", opts = {} }
+return { "mmarinovic/wov.nvim", cmd = "WoV", opts = {} }
 ```
 
 Restart Neovim and run `:WoV`.
 
-To have strict mode on from startup (see below), load the plugin early:
+To have strict mode on from startup, load the plugin early:
 
 ```lua
-return { dir = "~/Projects/personal/wov.nvim", event = "VeryLazy", opts = { strict = true } }
+return { "mmarinovic/wov.nvim", event = "VeryLazy", opts = { strict = true } }
 ```
 
 ## How it plays
 
-`:WoV` opens the world map:
+`:WoV` opens the world map. Pick a zone with `j`/`k`; locked zones open when you beat the
+previous zone's boss.
 
-```
-╭──────────────────────────── ⚔ World of Vim ────────────────────────────╮
-│  Lv 4  ██████████░░░░░░░░░░░░░░  86/140 xp   ★ 23   3-day streak         │
-│  d daily quest   a arena   L quest log                                  │
-│  ────────────────────────────────────────────────────────────────────  │
-│ ▸  1  Homerow Forest        ★ 41/93     h j k l          ✓ cleared      │
-│    2  Wordwood              ★ 12/93     w b e ge W B E   in progress    │
-│    3  Findfar Cliffs                                     locked         │
-│  ────────────────────────────────────────────────────────────────────  │
-│  Wordwood                                                              │
-│  Story      Deeper in, every tree is a word...                         │
-│  Trail      ✓ Sapling Path ─ ◉ Undergrowth ─ ○ Old Growth Grove ─ …     │
-│  ⏎ talk to Wexley the Owl   1-5 replay quest   b boss   q close        │
-╰────────────────────────────────────────────────────────────────────────╯
-```
+<p align="center">
+  <img src="assets/map.png" width="700" alt="The world map: level and XP bar, ten zones with stars and status, details of the selected zone and its quest trail">
+</p>
 
-Press Enter to talk to the zone's quest giver. They explain what you are about to learn, then
-offer the quest:
+Press `⏎` to talk to the zone's quest giver. They tell you what you are about to learn, how to
+hold your hands, and what your job is. Press `a` to accept.
 
-```
-     /\       Forester Hollis
-    /__\
-   ( ●‿● )    Ah, you're awake. Arrow keys? You won't need them.
-   /|♣ |\     They don't work in this forest anyway.
-    /  \                                            ⏎ continue
+<p align="center">
+  <img src="assets/quest.png" width="600" alt="A quest offer from Forester Hollis: the h j k l keycaps, hand placement tips, the job and the reward">
+</p>
 
-  ⚑ QUEST  The Forest Edge
-  ◉ Forest Edge ─ ○ Mossy Trail ─ ○ Counting Stones ─ ☠ Hollow Stag
-              ┌───┐ ┌───┐ ┌───┐ ┌───┐
-  You learn   │ h │ │ j │ │ k │ │ l │
-              └───┘ └───┘ └───┘ └───┘
-                ←     ↓     ↑     →
-  Hands       Index finger on j (the bump), middle on k, ring on l...
-  Your job    Walk onto the glowing ◆. One lantern per clearing.
-   a  Accept quest     q Not now
-```
+Then you play. The quest panel in the corner shows the goal, how many lanterns you have lit,
+your keys against par and the clock. There are two kinds of challenge:
 
-Then you play. The bar at the top counts your keys against par and runs the clock:
-
-```
- keys 6/18  ⏱ 0:04.2  ◆ 1/3  ⚔ Homerow Forest · The Forest Edge 1/6
-  4 ♣ total(animal: string): number {   ◇
-  3     return this.sightings
-  2       .filter((s) => s.animal === animal)   ◆
-  1       .reduce((sum, s) => sum + s.count, 0);
-31  ♣ }
-```
-
-In Homerow Forest the field is a page of real code (60-100 lines of TypeScript or Lua). The
-glowing letter is the lantern to reach; ◇ marks the next ones. Par comes from an exact solver
-that knows how `j` and `k` clamp to short lines and remember the column you wanted.
-
-There are two kinds of challenge:
-
-- **Move**: reach the highlighted spot (or several, in order).
+- **Move**: walk onto the glowing spot (or several, in order; ◇ marks the next ones).
 - **Edit**: make your buffer match the target, shown read-only on the right with the
   differences highlighted live.
 
@@ -172,6 +162,12 @@ Keys are counted with `vim.on_key` from what you actually typed, not what mappin
 `ciw` is 3 keys and `<Esc>` is 1.
 
 ## Development
+
+To work on a local clone, point lazy.nvim at it, and use `:WoV reload` to pick up changes:
+
+```lua
+return { dir = "~/path/to/wov.nvim", cmd = "WoV", opts = {} }
+```
 
 ```sh
 make test                 # all tests, headless
