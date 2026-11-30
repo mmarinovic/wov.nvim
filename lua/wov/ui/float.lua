@@ -11,7 +11,7 @@ local ns = vim.api.nvim_create_namespace("wov_float")
 
 --- Open a centered float.
 ---@param lines wov.Line[]
----@param opts { title?: string, width?: integer, keys?: table<string, function>, on_close?: function, footer?: string, enter?: boolean }
+---@param opts { title?: string, width?: integer, keys?: table<string, function>, on_close?: function, footer?: string, enter?: boolean, backdrop?: boolean }
 ---@return integer buf, integer win, function close
 function M.open(lines, opts)
   opts = opts or {}
@@ -61,6 +61,9 @@ function M.open(lines, opts)
   vim.wo[win].winhighlight = "NormalFloat:NormalFloat,FloatBorder:WovBorder"
   vim.wo[win].cursorline = false
   vim.wo[win].wrap = false
+  if opts.backdrop then
+    require("wov.ui.backdrop").hold_for(win)
+  end
 
   local closed = false
   local function close()

@@ -183,6 +183,7 @@ function M.open(play)
       cfg.title_pos = "center"
       cfg.zindex = 50
       win = vim.api.nvim_open_win(buf, true, cfg)
+      require("wov.ui.backdrop").hold_for(win)
       vim.wo[win].wrap = false
       vim.wo[win].cursorline = false
       vim.wo[win].winhighlight = "NormalFloat:NormalFloat,FloatBorder:WovBorder"

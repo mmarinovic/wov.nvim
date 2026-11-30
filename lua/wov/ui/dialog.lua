@@ -261,6 +261,7 @@ function M.show(opts)
   vim.wo[win].wrap = false
   vim.wo[win].cursorline = false
   vim.wo[win].winhighlight = "NormalFloat:NormalFloat,FloatBorder:WovBorder"
+  require("wov.ui.backdrop").hold_for(win)
 
   local function map(lhs, fn)
     vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true })

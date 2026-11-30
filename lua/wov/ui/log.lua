@@ -103,6 +103,7 @@ function M.open(on_close)
   add({ { "  q", "WovKey" }, { " close   ", "WovMuted" }, { "j k", "WovKey" }, { " scroll", "WovMuted" } })
   add("")
   local _, win = float.open(lines, {
+    backdrop = true,
     title = "Quest log",
     keys = {
       q = function(close)
