@@ -311,6 +311,114 @@ function Game:hud()
   -- Truncate from here on narrow windows, keep the counters visible.
   parts[#parts + 1] = "%<" .. msg
   vim.wo[self.win].winbar = table.concat(parts)
+  self:panel()
+end
+
+local ns_panel = vim.api.nvim_create_namespace("wov_panel")
+
+--- Quest panel in the top-right corner of a move challenge: what to do, how
+--- far along you are, keys against par. The winbar says the same in one line;
+--- this is the version you can read at a glance.
+function Game:panel()
+  if self.ch.kind ~= "move" or not (self.win and vim.api.nvim_win_is_valid(self.win)) then
+    return
+  end
+  local ch, ctx = self.ch, self.ctx
+  local width = vim.api.nvim_win_get_width(self.win)
+  local inner = 34
+  -- Only where it can't cover the page (the number column is about 6 wide).
+  local longest = 0
+  for _, l in ipairs(ch.start) do
+    longest = math.max(longest, vim.fn.strdisplaywidth(l))
+  end
+  if width < longest + 6 + inner + 4 then
+    self:close_panel()
+    return
+  end
+  local n = self.counter and self.counter.count or 0
+  local got, total = math.min(self.ti - 1, #self.targets), #self.targets
+  local quest = (ctx.title or ch.id):match("· (.+)$") or ctx.title or ch.id
+  local lines, marks = {}, {}
+  local function add(chunks)
+    local text, col = {}, 0
+    for _, c in ipairs(chunks) do
+      text[#text + 1] = c[1]
+      if c[2] then
+        marks[#marks + 1] = { #lines, col, col + #c[1], c[2] }
+      end
+      col = col + #c[1]
+    end
+    lines[#lines + 1] = table.concat(text)
+  end
+  add({ { " ⚑ ", "WovHudTitle" }, { quest, "WovHudTitle" } })
+  if ctx.progress then
+    add({ { "   challenge " .. ctx.progress:gsub("/", " of "), "WovMuted" } })
+  end
+  add({ { "" } })
+  -- Goal, wrapped to the panel width.
+  local goal = ch.goal or ctx.goal or "Reach the highlighted spot"
+  local line = ""
+  for word in goal:gmatch("%S+") do
+    if #line + #word + 1 > inner - 1 and line ~= "" then
+      add({ { " " .. line } })
+      line = word
+    else
+      line = line == "" and word or (line .. " " .. word)
+    end
+  end
+  add({ { " " .. line } })
+  add({ { "" } })
+  local glyph, nextg = ctx.glyph or "◆", ctx.glyph_next or "◇"
+  local row = {}
+  for i = 1, total do
+    row[#row + 1] = i <= got and "✓" or (i == got + 1 and glyph or nextg)
+  end
+  add({ { " lanterns ", "WovMuted" }, { table.concat(row, " "), "WovLantern" }, { "   " .. got .. " of " .. total, "WovHudKeys" } })
+  local over = n > ch.par
+  add({ { " keys     ", "WovMuted" }, { tostring(n), over and "WovHudOver" or "WovHudKeys" }, { " / par " .. ch.par, "WovMuted" } })
+  local tl = ch.time_limit
+  local t = self:elapsed()
+  add({ { " time     ", "WovMuted" }, { tl and (util.fmt_time(math.max(0, tl - t)) .. " left") or util.fmt_time(t), "WovMuted" } })
+  if ctx.skills then
+    add({ { " use      ", "WovMuted" }, { ctx.skills, "WovKey" } })
+  end
+
+  if not (self.pbuf and vim.api.nvim_buf_is_valid(self.pbuf)) then
+    self.pbuf = vim.api.nvim_create_buf(false, true)
+    vim.bo[self.pbuf].bufhidden = "wipe"
+  end
+  vim.api.nvim_buf_set_lines(self.pbuf, 0, -1, false, lines)
+  vim.api.nvim_buf_clear_namespace(self.pbuf, ns_panel, 0, -1)
+  for _, m in ipairs(marks) do
+    vim.api.nvim_buf_set_extmark(self.pbuf, ns_panel, m[1], m[2], { end_col = m[3], hl_group = m[4] })
+  end
+  local cfg = {
+    relative = "win",
+    win = self.win,
+    anchor = "NE",
+    row = 0,
+    col = width - 1,
+    width = inner,
+    height = #lines,
+  }
+  if self.pwin and vim.api.nvim_win_is_valid(self.pwin) then
+    vim.api.nvim_win_set_config(self.pwin, cfg)
+  else
+    cfg.style = "minimal"
+    cfg.border = "rounded"
+    cfg.focusable = false
+    cfg.zindex = 45
+    cfg.noautocmd = true
+    self.pwin = vim.api.nvim_open_win(self.pbuf, false, cfg)
+    vim.wo[self.pwin].winhighlight = "NormalFloat:NormalFloat,FloatBorder:WovBorder"
+  end
+end
+
+function Game:close_panel()
+  if self.pwin and vim.api.nvim_win_is_valid(self.pwin) then
+    pcall(vim.api.nvim_win_close, self.pwin, true)
+  end
+  self.pwin = nil
 end
 
 --- Start the live game: count keys, watch for success, run the clock.
@@ -418,6 +526,7 @@ end
 function Game:destroy()
   self.done = true
   self:stop()
+  self:close_panel()
   if self.twin and vim.api.nvim_win_is_valid(self.twin) then
     pcall(vim.api.nvim_win_close, self.twin, true)
   end

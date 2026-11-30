@@ -1,7 +1,8 @@
 -- Pages of code for Homerow Forest. The forest keeps its records as code, so
 -- you learn h j k l on the kind of text you will move through every day.
--- ASCII only, spaces for indentation: one byte is one column, which keeps
--- the h/j/k/l solver exact.
+-- At most 50 lines each, so a whole page fits on screen. ASCII only, spaces
+-- for indentation: one byte is one column, which keeps the h/j/k/l solver
+-- exact.
 
 local M = {}
 
@@ -11,23 +12,13 @@ M.lantern = {
 // lantern.ts - the lanterns along the forest edge
 type Glow = "dark" | "dim" | "bright";
 
-interface LanternOptions {
-  id: number;
-  oil: number;
-  wick?: number;
-}
-
 export class Lantern {
-  readonly id: number;
-  private oil: number;
-  private wick: number;
   private glow: Glow = "dark";
 
-  constructor(opts: LanternOptions) {
-    this.id = opts.id;
-    this.oil = opts.oil;
-    this.wick = opts.wick ?? 3;
-  }
+  constructor(
+    readonly id: number,
+    private oil: number,
+  ) {}
 
   light(): boolean {
     if (this.oil <= 0) {
@@ -41,20 +32,13 @@ export class Lantern {
     this.oil = Math.max(0, this.oil - hours);
     if (this.oil === 0) {
       this.glow = "dark";
-    } else if (this.oil < 5) {
-      this.glow = "dim";
     }
   }
 
   refill(amount: number): number {
-    const room = 10 - this.oil;
-    const added = Math.min(room, amount);
+    const added = Math.min(10 - this.oil, amount);
     this.oil += added;
     return amount - added;
-  }
-
-  trim(): void {
-    this.wick = Math.max(1, this.wick - 1);
   }
 
   get isLit(): boolean {
@@ -68,13 +52,7 @@ export class Lantern {
 }
 
 export function lightAll(row: Lantern[]): number {
-  let lit = 0;
-  for (const lantern of row) {
-    if (lantern.light()) {
-      lit += 1;
-    }
-  }
-  return lit;
+  return row.filter((lantern) => lantern.light()).length;
 }
 ]],
 }
@@ -96,28 +74,18 @@ export class Trail {
   private steps: Step[] = [];
   private blocked = new Set<string>();
 
-  constructor(
-    readonly name: string,
-    private start: Step,
-  ) {}
+  constructor(readonly name: string, private start: Step) {}
 
   block(at: Step): void {
     this.blocked.add(`${at.x},${at.y}`);
-  }
-
-  isOpen(at: Step): boolean {
-    return !this.blocked.has(`${at.x},${at.y}`);
   }
 
   walk(keys: string): Step {
     let at = { ...this.start };
     for (const key of keys) {
       const dir = DIRECTIONS[key];
-      if (!dir) {
-        continue;
-      }
       const next = { x: at.x + dir.x, y: at.y + dir.y };
-      if (this.isOpen(next)) {
+      if (dir && !this.blocked.has(`${next.x},${next.y}`)) {
         at = next;
         this.steps.push(at);
       }
@@ -129,27 +97,14 @@ export class Trail {
     return this.steps.length;
   }
 
-  last(): Step | undefined {
-    return this.steps[this.steps.length - 1];
-  }
-
-  reset(): void {
-    this.steps = [];
-  }
-
   distance(to: Step): number {
-    const from = this.last() ?? this.start;
+    const from = this.steps.at(-1) ?? this.start;
     return Math.abs(to.x - from.x) + Math.abs(to.y - from.y);
   }
 
   toString(): string {
-    const end = this.last() ?? this.start;
-    return `${this.name}: ${this.length} steps to ${end.x},${end.y}`;
+    return `${this.name}: ${this.length} steps`;
   }
-}
-
-export function shortest(a: Trail, b: Trail): Trail {
-  return a.length <= b.length ? a : b;
 }
 ]],
 }
@@ -162,25 +117,17 @@ interface Sighting {
   animal: string;
   count: number;
   near: string;
-  at: Date;
 }
 
 const RARE = new Set(["hollow stag", "silver fox", "moss owl"]);
 
 export class RangerLog {
   private sightings: Sighting[] = [];
-  private notes = new Map<string, string[]>();
 
   constructor(readonly ranger: string) {}
 
   spot(animal: string, near: string, count = 1): void {
-    this.sightings.push({ animal, count, near, at: new Date() });
-  }
-
-  note(place: string, text: string): void {
-    const list = this.notes.get(place) ?? [];
-    list.push(text);
-    this.notes.set(place, list);
+    this.sightings.push({ animal, count, near });
   }
 
   total(animal: string): number {
@@ -198,24 +145,8 @@ export class RangerLog {
     for (const s of this.sightings) {
       counts.set(s.near, (counts.get(s.near) ?? 0) + s.count);
     }
-    let best: string | undefined;
-    let most = 0;
-    for (const [place, n] of counts) {
-      if (n > most) {
-        best = place;
-        most = n;
-      }
-    }
-    return best;
-  }
-
-  notesFor(place: string): string[] {
-    return this.notes.get(place) ?? [];
-  }
-
-  clear(): void {
-    this.sightings = [];
-    this.notes.clear();
+    const sorted = [...counts].sort((a, b) => b[1] - a[1]);
+    return sorted[0]?.[0];
   }
 
   summary(): string {
@@ -230,10 +161,6 @@ export class RangerLog {
     return lines.join("\n");
   }
 }
-
-export function merge(a: RangerLog, b: RangerLog): string {
-  return [a.summary(), b.summary()].join("\n\n");
-}
 ]],
 }
 
@@ -244,18 +171,12 @@ M.camp = {
 local Camp = {}
 Camp.__index = Camp
 
-local SUPPLIES = { "rope", "kettle", "blanket", "lamp oil" }
-
 function Camp.new(name, size)
   local self = setmetatable({}, Camp)
   self.name = name
   self.size = size or 4
   self.fire = 0
   self.guests = {}
-  self.packed = {}
-  for _, item in ipairs(SUPPLIES) do
-    self.packed[item] = true
-  end
   return self
 end
 
@@ -292,21 +213,6 @@ function Camp:night(hours)
   return "warm"
 end
 
-function Camp:missing()
-  local out = {}
-  for _, item in ipairs(SUPPLIES) do
-    if not self.packed[item] then
-      out[#out + 1] = item
-    end
-  end
-  return out
-end
-
-function Camp:describe()
-  local n = #self.guests
-  return string.format("%s: %d of %d guests, fire %d", self.name, n, self.size, self.fire)
-end
-
 return Camp
 ]],
 }
@@ -324,7 +230,6 @@ local KINDS = {
   rain = { light = 0.4, damp = 3 },
   storm = { light = 0.2, damp = 5 },
 }
-
 local ORDER = { "clear", "mist", "rain", "storm" }
 
 function Weather.new(seed)
@@ -332,7 +237,6 @@ function Weather.new(seed)
   self.seed = seed or 7
   self.day = 1
   self.kind = "clear"
-  self.history = {}
   return self
 end
 
@@ -351,7 +255,6 @@ function Weather:advance()
   elseif r > 40 then
     i = 2
   end
-  table.insert(self.history, self.kind)
   self.kind = ORDER[i]
   self.day = self.day + 1
   return self.kind
@@ -359,30 +262,6 @@ end
 
 function Weather:light()
   return KINDS[self.kind].light
-end
-
-function Weather:damp()
-  return KINDS[self.kind].damp
-end
-
-function Weather:streak(kind)
-  local n = 0
-  for i = #self.history, 1, -1 do
-    if self.history[i] ~= kind then
-      break
-    end
-    n = n + 1
-  end
-  return n
-end
-
-function Weather:forecast(days)
-  local copy = Weather.new(self.seed)
-  local out = {}
-  for d = 1, days do
-    out[d] = copy:advance()
-  end
-  return out
 end
 
 function Weather:report()
@@ -397,54 +276,33 @@ M.hollow = {
   ft = "typescript",
   text = [[
 // hollow.ts - tracking the Hollow Stag through the Old Hollow
-import { Lantern } from "./lantern";
 import { Trail, type Step } from "./trail";
 
-type Track = { at: Step; depth: number; fresh: boolean };
+type Track = { at: Step; fresh: boolean };
 
 const FADE_AFTER = 60;
-const MAX_TRACKS = 8;
 
 export class OldHollow {
   private tracks: Track[] = [];
-  private lanterns: Lantern[] = [];
   private seconds = 0;
 
-  constructor(
-    readonly width: number,
-    readonly height: number,
-  ) {
-    for (let i = 0; i < 4; i++) {
-      this.lanterns.push(new Lantern({ id: i, oil: 8 }));
-    }
-  }
+  constructor(readonly width: number, readonly height: number) {}
 
   stagPasses(path: Step[]): void {
-    for (const at of path.slice(0, MAX_TRACKS)) {
-      this.tracks.push({ at, depth: 2, fresh: true });
+    for (const at of path.slice(0, 8)) {
+      this.tracks.push({ at, fresh: true });
     }
   }
 
   tick(dt: number): void {
     this.seconds += dt;
-    if (this.seconds < FADE_AFTER) {
-      return;
+    if (this.seconds >= FADE_AFTER) {
+      this.tracks.forEach((t) => (t.fresh = false));
     }
-    for (const track of this.tracks) {
-      track.fresh = false;
-      track.depth = Math.max(0, track.depth - 1);
-    }
-  }
-
-  inside(at: Step): boolean {
-    return at.x >= 0 && at.y >= 0 && at.x < this.width && at.y < this.height;
   }
 
   follow(trail: Trail, keys: string): number {
     const end = trail.walk(keys);
-    if (!this.inside(end)) {
-      return 0;
-    }
     let found = 0;
     for (const track of this.tracks) {
       if (track.fresh && track.at.x === end.x && track.at.y === end.y) {
@@ -455,45 +313,14 @@ export class OldHollow {
     return found;
   }
 
-  remaining(): number {
-    return this.tracks.filter((t) => t.fresh).length;
-  }
-
-  lightTheWay(): number {
-    let lit = 0;
-    for (const lantern of this.lanterns) {
-      if (lantern.light()) {
-        lit += 1;
-      }
-    }
-    return lit;
-  }
-
-  get timeLeft(): number {
-    return Math.max(0, FADE_AFTER - this.seconds);
-  }
-
   status(): string {
-    const left = this.remaining();
+    const left = this.tracks.filter((t) => t.fresh).length;
     if (left === 0) {
       return "every track followed: the stag bows and leaves";
     }
-    if (this.timeLeft === 0) {
-      return `the tracks fade (${left} left)`;
-    }
-    return `${left} tracks, ${this.timeLeft.toFixed(0)}s`;
+    const time = Math.max(0, FADE_AFTER - this.seconds);
+    return `${left} tracks, ${time.toFixed(0)}s`;
   }
-
-  reset(): void {
-    this.tracks = [];
-    this.seconds = 0;
-  }
-}
-
-export function hunt(hollow: OldHollow, trail: Trail): string {
-  hollow.lightTheWay();
-  hollow.follow(trail, "jjjlll");
-  return hollow.status();
 }
 ]],
 }

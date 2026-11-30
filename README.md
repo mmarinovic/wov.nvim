@@ -145,6 +145,7 @@ Progress is saved as JSON in `stdpath("data")/wov/progress.json`
 :WoV strict        toggle strict mode
 :WoV reset         reset progress (asks first)
 :WoV quit          leave the current game
+:WoV reload        reload the plugin's code (after updating it)
 ```
 
 On the map: `j`/`k` choose a zone, `⏎` continue, `1`–`5` replay a quest, `b` boss, `s` side

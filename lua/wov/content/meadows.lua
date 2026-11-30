@@ -126,7 +126,7 @@ return {
     },
   },
   skills = "h j k l",
-  goal = "Collect the glowing ◆",
+  goal = "Walk onto the glowing letter. The ◇ marks show where to go next.",
   glyph = "◆",
   glyph_next = "◇",
   forbid = {
@@ -216,7 +216,7 @@ return {
         job = "Six lanterns per page, 45 seconds each.",
       },
       challenges = quest("meadows.q5", ALL, {
-        targets = 6, rows = { 1, 30 }, cols = 40, min_dist = 6, counts = true,
+        targets = 6, rows = { 1, 25 }, cols = 40, min_dist = 6, counts = true,
         time_limit = 45, hint = "Plan the whole route first, then go." }),
     },
   },
@@ -231,7 +231,7 @@ return {
     for i = 1, 5 do
       list[i] = field("meadows.side." .. i, ALL[rand(1, #ALL)], {
         targets = rand(3, 6),
-        rows = { 1, rand(10, 30) },
+        rows = { 1, rand(10, 25) },
         cols = 30,
         min_dist = 4,
         counts = true,
@@ -251,7 +251,7 @@ return {
       hands = "Home row, eyes on the screen. Read the relative numbers.",
       job = "Collect all 8 tracks in 60 seconds.",
     },
-    challenge = field("meadows.boss", "hollow", { targets = 8, rows = { 4, 30 }, cols = 40, min_dist = 6,
+    challenge = field("meadows.boss", "hollow", { targets = 8, rows = { 4, 25 }, cols = 40, min_dist = 6,
       counts = true, time_limit = 60, hint = "Read the relative number, type it, then j or k." }),
   },
 }

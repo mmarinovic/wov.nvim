@@ -28,6 +28,7 @@ local function zone_ctx(zone, title)
     glyph = zone.glyph,
     glyph_next = zone.glyph_next,
     scenery = zone.scenery,
+    skills = zone.skills,
   }
 end
 
@@ -386,6 +387,20 @@ M.subcommands = {
   reset = M.reset,
   quit = function()
     require("wov.session").quit(false)
+  end,
+  -- Pick up code changes without restarting Neovim (for development).
+  reload = function()
+    pcall(function()
+      require("wov.session").quit(false)
+    end)
+    local config = M.config
+    for name in pairs(package.loaded) do
+      if name == "wov" or name:match("^wov%.") then
+        package.loaded[name] = nil
+      end
+    end
+    require("wov").setup(config)
+    vim.notify("WoV: reloaded")
   end,
 }
 
