@@ -10,6 +10,17 @@ local M = {}
 
 M.SIZE = 5
 
+M.COACH = {
+  name = "Coach Marlow",
+  portrait = {
+    "   _____   ",
+    "  [_____]  ",
+    "  ( -_- )  ",
+    "  /| ⏱ |\\  ",
+    "   /   \\   ",
+  },
+}
+
 local function days_between(a, b)
   local function t(s)
     local y, m, d = s:match("(%d+)-(%d+)-(%d+)")
@@ -116,6 +127,23 @@ function M.today(unlocked)
     end
   end
   return entries, d.daily
+end
+
+--- Award the daily completion bonus once all five drills succeed.
+function M.complete(results)
+  local d = progress.get()
+  for _, r in pairs(results) do
+    if not r.res.success then
+      return {}
+    end
+  end
+  if d.daily.done then
+    return {}
+  end
+  d.daily.done = true
+  d.xp = d.xp + 50
+  progress.save()
+  return { { { "  ✦ ", "WovStar" }, { "Daily bonus +50 xp", "WovXpFull" } } }
 end
 
 return M
