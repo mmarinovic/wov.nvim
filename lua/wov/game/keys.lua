@@ -26,8 +26,6 @@ local function is_ignored(k)
   return false
 end
 
-M.is_ignored = is_ignored
-
 ---@class wov.Counter
 ---@field count integer
 ---@field log string[]
@@ -67,10 +65,6 @@ end
 function M.stop()
   active = nil
   vim.on_key(nil, ns)
-end
-
-function M.active()
-  return active
 end
 
 return M

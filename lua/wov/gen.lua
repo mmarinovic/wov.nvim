@@ -21,17 +21,15 @@ function M.sample(rand, list, n)
   return out
 end
 
---- Byte columns where words start in `line` (keyword runs or punctuation runs).
-function M.word_starts(line)
-  local cols = {}
-  local i = 1
+local function word_cols(line, at_end)
+  local cols, i = {}, 1
   while i <= #line do
     local s, e = line:find("^[%w_]+", i)
     if not s then
       s, e = line:find("^[^%w_%s]+", i)
     end
     if s then
-      cols[#cols + 1] = s - 1
+      cols[#cols + 1] = (at_end and e or s) - 1
       i = e + 1
     else
       i = i + 1
@@ -40,23 +38,28 @@ function M.word_starts(line)
   return cols
 end
 
+--- Byte columns where words start in `line` (keyword runs or punctuation runs).
+function M.word_starts(line)
+  return word_cols(line, false)
+end
+
 --- Byte columns where words end.
 function M.word_ends(line)
-  local cols = {}
-  local i = 1
-  while i <= #line do
-    local s, e = line:find("^[%w_]+", i)
-    if not s then
-      s, e = line:find("^[^%w_%s]+", i)
-    end
-    if s then
-      cols[#cols + 1] = e - 1
-      i = e + 1
-    else
-      i = i + 1
-    end
+  return word_cols(line, true)
+end
+
+--- Alphabetic words in `line` as { col, word } (0-based byte column).
+function M.words(line)
+  local out = {}
+  for s, w in line:gmatch("()(%a+)") do
+    out[#out + 1] = { col = s - 1, word = w }
   end
-  return cols
+  return out
+end
+
+--- True when `a` and `b` share neither their first nor their last letter.
+function M.differ_ends(a, b)
+  return a:sub(1, 1):lower() ~= b:sub(1, 1):lower() and a:sub(-1):lower() ~= b:sub(-1):lower()
 end
 
 --- Build a move challenge and let the solver set solution and par.

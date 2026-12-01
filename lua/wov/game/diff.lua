@@ -3,7 +3,6 @@
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("wov_diff")
-M.ns = ns
 
 local text_diff = (vim.text and vim.text.diff) or vim.diff
 
@@ -72,12 +71,6 @@ function M.render(pbuf, tbuf)
     end
   end
   return #hunks
-end
-
-function M.clear(buf)
-  if vim.api.nvim_buf_is_valid(buf) then
-    vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-  end
 end
 
 return M

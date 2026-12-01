@@ -103,9 +103,6 @@ local function build(pad)
       { status, sgroup },
     })
   end
-  for _, p in ipairs(content.missing()) do
-    add({ { "   " }, { string.format("%2d  ", p.num), "WovMuted" }, { util.pad(p.name, 22), "WovLocked" }, { "coming soon", "WovLocked" } })
-  end
   add({ { "  " .. string.rep("─", WIDTH - 4), "WovMuted" } })
 
   local z = zones[selected]

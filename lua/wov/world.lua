@@ -105,7 +105,7 @@ function M.on_result(item, res, stars)
     local entry = content.by_id(item.challenge.id)
     zone = entry and entry.zone
   end
-  local before = progress.get().challenges[item.challenge.id]
+  local before = d.challenges[item.challenge.id]
   local replay = not item.side and before ~= nil and (before.wins or 0) > 0
   local _, first_try = progress.record(item.challenge.id, res, stars)
   local gained = xp.award({
@@ -141,16 +141,17 @@ end
 
 --- A quest is complete once each of its challenges has been won.
 function M.on_quest_complete(zone, qi)
-  local cs = progress.get().challenges
+  local d = progress.get()
   for _, ch in ipairs(zone.quests[qi].challenges) do
-    if not (cs[ch.id] and (cs[ch.id].wins or 0) > 0) then
+    local c = d.challenges[ch.id]
+    if not (c and (c.wins or 0) > 0) then
       return {}
     end
   end
   local key = M.quest_key(zone, qi)
   local lines = {}
-  if not progress.get().quests[key] then
-    progress.get().quests[key] = true
+  if not d.quests[key] then
+    d.quests[key] = true
     progress.save()
     if M.boss_open(zone) and not M.boss_beaten(zone) then
       lines[#lines + 1] = { { "  ☠ ", "WovBad" }, { zone.boss.name .. " awaits.", "WovTitle" } }

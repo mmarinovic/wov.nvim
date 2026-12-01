@@ -79,6 +79,18 @@ function M.shuffle(list, rand)
   return t
 end
 
+function M.fresh_rng()
+  return M.rng(os.time() + math.random(1, 1e6))
+end
+
+function M.concat(...)
+  local out = {}
+  for _, list in ipairs({ ... }) do
+    vim.list_extend(out, list)
+  end
+  return out
+end
+
 function M.fmt_time(sec)
   sec = math.max(0, sec or 0)
   return string.format("%d:%04.1f", math.floor(sec / 60), sec % 60)
@@ -97,9 +109,23 @@ function M.pad(s, w)
   return s .. string.rep(" ", math.max(0, w - M.width(s)))
 end
 
-function M.center(s, w)
-  local left = math.floor((w - M.width(s)) / 2)
-  return string.rep(" ", math.max(0, left)) .. s
+--- Word-wrap `text` to `width` display cells.
+function M.wrap(text, width)
+  local lines, cur = {}, ""
+  for word in text:gmatch("%S+") do
+    if cur == "" then
+      cur = word
+    elseif M.width(cur) + 1 + M.width(word) <= width then
+      cur = cur .. " " .. word
+    else
+      lines[#lines + 1] = cur
+      cur = word
+    end
+  end
+  if cur ~= "" then
+    lines[#lines + 1] = cur
+  end
+  return lines
 end
 
 return M

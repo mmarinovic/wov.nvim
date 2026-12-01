@@ -6,20 +6,8 @@ M.order = {
   "meadows", "wordwood", "findfar", "insertia", "typo", "brackets", "market", "peaks", "harbor", "foundry", "citadel",
 }
 
--- Zones not built yet, shown on the map as "coming soon".
-M.planned = {
-  { num = 3, name = "Findfar Cliffs" },
-  { num = 4, name = "Insertia" },
-  { num = 5, name = "Typo Marshes" },
-  { num = 6, name = "Bracket Caverns" },
-  { num = 7, name = "Mirror Market" },
-  { num = 8, name = "Leaping Peaks" },
-  { num = 9, name = "Searchlight Harbor" },
-  { num = 10, name = "Dot Foundry" },
-  { num = 11, name = "Macro Citadel" },
-}
-
 local cache = {}
+local id_index = nil
 
 ---@class wov.Quest
 ---@field name string
@@ -52,18 +40,6 @@ function M.get(id)
     cache[id] = zone
   end
   return cache[id] or nil
-end
-
---- Zones listed in the order but not built yet.
-function M.missing()
-  local out = {}
-  for i, id in ipairs(M.order) do
-    if not M.get(id) then
-      local p = M.planned[i - 2]
-      out[#out + 1] = { num = i, name = p and p.name or id }
-    end
-  end
-  return out
 end
 
 ---@return wov.Zone[]
@@ -110,11 +86,13 @@ function M.all()
 end
 
 function M.by_id(id)
-  for _, e in ipairs(M.all()) do
-    if e.challenge.id == id then
-      return e
+  if not id_index then
+    id_index = {}
+    for _, e in ipairs(M.all()) do
+      id_index[e.challenge.id] = e
     end
   end
+  return id_index[id]
 end
 
 return M

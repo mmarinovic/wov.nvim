@@ -1,7 +1,5 @@
 local M = {}
 
-M.ns = vim.api.nvim_create_namespace("wov")
-
 local groups = {
   WovTarget = { fg = "#1a1b26", bg = "#e0af68", bold = true },
   WovTargetNext = { fg = "#e0af68", underline = true },

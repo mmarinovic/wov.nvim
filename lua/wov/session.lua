@@ -46,11 +46,6 @@ local function cleanup()
 end
 
 --- Stop the session and close its tab.
---- Is a game running?
-function M.active()
-  return state ~= nil
-end
-
 function M.quit(go_map)
   local s = cleanup()
   if s and go_map and s.opts.on_exit then
