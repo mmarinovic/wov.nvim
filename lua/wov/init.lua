@@ -41,8 +41,11 @@ end
 function M.quest_items(zone, qi)
   local q = zone.quests[qi]
   local title = string.format("%s · %s", zone.name, q.name)
+  local util = require("wov.util")
+  -- Quests with a generator get new challenges on every visit.
+  local list = q.fresh and q.fresh(util.rng(os.time() + math.random(1, 1e6))) or util.shuffle(q.challenges)
   local items = {}
-  for _, ch in ipairs(require("wov.util").shuffle(q.challenges)) do
+  for _, ch in ipairs(list) do
     items[#items + 1] = { challenge = ch, ctx = zone_ctx(zone, title), zone = zone.id, quest = qi }
   end
   return items, title
@@ -57,16 +60,20 @@ local function reward_text(n, zone, boss)
   return string.format("%d challenges · up to %d ★ · about %d xp", n, n * 3, n * max)
 end
 
-local function trail(zone, at)
-  return require("wov.ui.dialog").trail(zone, at, function(qi)
-    return world().quest_done(zone, qi)
-  end)
-end
-
 --- Start a quest right away (no dialogue).
 function M.start_quest(zone, qi)
   local items, title = M.quest_items(zone, qi)
-  local nxt = qi < #zone.quests and qi + 1 or nil
+  -- Walk on to the next learn quest, or to the boss after the last one.
+  local nxt
+  for i = qi + 1, #zone.quests do
+    if not zone.quests[i].optional then
+      nxt = i
+      break
+    end
+  end
+  if not nxt and zone.quests[qi].optional and qi < #zone.quests then
+    nxt = qi + 1
+  end
   require("wov.session").start(items, {
     title = title,
     on_result = world().on_result,
@@ -88,7 +95,8 @@ end
 function M.start_boss(zone)
   local title = string.format("%s · ☠ %s", zone.name, zone.boss.name)
   require("wov.session").start({
-    { challenge = zone.boss.challenge, ctx = zone_ctx(zone, title), zone = zone.id, quest = "boss" },
+    { challenge = zone.boss.fresh and zone.boss.fresh(require("wov.util").rng(os.time() + math.random(1, 1e6)))
+      or zone.boss.challenge, ctx = zone_ctx(zone, title), zone = zone.id, quest = "boss" },
   }, {
     title = title,
     on_result = world().on_result,
@@ -114,7 +122,6 @@ function M.side(zone)
     offer = {
       title = "Side quest",
       subtitle = zone.name .. " · freshly generated",
-      trail = { { "endless practice, new text every time", "WovMuted" } },
       teach = zone.side_teach or { keys = {}, hands = "You know this.", job = "Clear the challenges, beat par." },
       reward = reward_text(#challenges, zone, false),
     },
@@ -170,11 +177,11 @@ function M.daily()
         or "Every day, five drills. I pick the ones you're slowest or worst at. That's the job.",
       streak > 1 and string.format("You're on a %d-day streak. Don't break it now.", streak)
         or "Come back tomorrow and it becomes a streak. Streaks are how this sticks.",
+      "Today: " .. table.concat(vim.fn.uniq(vim.fn.sort(names)), ", ") .. ".",
     },
     offer = {
       title = "Daily drills",
       subtitle = "Daily quest · " .. state.day,
-      trail = { { "From: " .. table.concat(vim.fn.uniq(vim.fn.sort(names)), ", "), "WovMuted" } },
       teach = {
         keys = {},
         hands = "Same as always: home row, eyes up.",
@@ -282,7 +289,7 @@ end
 function M.talk(zone, at)
   local boss = at == "boss"
   if boss and not world().boss_open(zone) then
-    return notify(string.format("finish %s's three quests before facing %s", zone.name, zone.boss.name))
+    return notify(string.format("finish %s's learn quests before facing %s", zone.name, zone.boss.name))
   end
   local q = boss and zone.boss or zone.quests[at]
   require("wov.ui.dialog").show({
@@ -298,7 +305,6 @@ function M.talk(zone, at)
           #zone.quests,
           q.optional and (" · " .. (q.kind or "optional") .. ", optional") or ""
         ),
-      trail = trail(zone, at),
       teach = q.teach or {},
       reward = reward_text(boss and 1 or #q.challenges, zone, boss),
     },

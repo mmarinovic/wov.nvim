@@ -1,5 +1,5 @@
--- Talking to a quest giver: a portrait, a few lines of speech (typewriter
--- style, Enter to continue), then the quest offer with Accept / Not now.
+-- Talking to a quest giver: one window with the quest's description,
+-- objective and reward, and Accept / Decline.
 
 local util = require("wov.util")
 
@@ -96,33 +96,14 @@ end
 
 ---@class wov.DialogOpts
 ---@field giver { name: string, portrait: string[] }
----@field pages string[] speech
----@field offer { title: string, subtitle: string, trail: table, teach: table, reward: string }
+---@field pages string[] what the giver says, shown as one paragraph
+---@field offer { title: string, subtitle: string, teach: table, reward: string }
 ---@field on_accept fun()
 ---@field on_decline fun()
 
-local function build_speech(giver, text, shown)
-  local visible = vim.fn.strcharpart(text, 0, shown)
-  local wrapped = M.wrap(visible, WIDTH - TEXT_COL - 2)
-  local lines, marks = {}, {}
-  local rows = math.max(#giver.portrait, #wrapped + 2, 6)
-  for i = 1, rows do
-    local p = giver.portrait[i] or ""
-    local left = util.pad(" " .. p, TEXT_COL)
-    local right = ""
-    if i == 1 then
-      right = giver.name
-      marks[#marks + 1] = { i - 1, #left, #left + #right, "WovTitle" }
-    elseif wrapped[i - 2] then
-      right = wrapped[i - 2]
-    end
-    lines[i] = left .. right
-    marks[#marks + 1] = { i - 1, 0, #left, "WovZone" }
-  end
-  return lines, marks
-end
-
-local function build_offer(o)
+--- One page, like a quest window in an MMO: who is talking, the quest name,
+--- a paragraph of description, then Objective, Keys, Tip and Reward.
+local function build(o, giver, pages)
   local lines, marks = {}, {}
   local function add(chunks)
     local s, col = {}, 0
@@ -135,37 +116,67 @@ local function build_offer(o)
     end
     lines[#lines + 1] = table.concat(s)
   end
-  local function para(label, text)
-    local wrapped = M.wrap(text, WIDTH - 15)
-    for i, l in ipairs(wrapped) do
-      add({ { i == 1 and util.pad("  " .. label, 14) or string.rep(" ", 14), "WovMuted" }, { l } })
+  local function para(label, text, group)
+    if not text or text == "" then
+      return
+    end
+    for i, l in ipairs(M.wrap(text, WIDTH - 15)) do
+      add({ { i == 1 and util.pad("  " .. label, 14) or string.rep(" ", 14), "WovMuted" }, { l, group } })
+    end
+    add({ { "" } })
+  end
+
+  -- Portrait on the left, name and quest title beside it.
+  local portrait = giver.portrait or {}
+  local head = {
+    { { giver.name, "WovZone" } },
+    { { "" } },
+    { { "⚑ ", "WovStar" }, { o.title, "WovTitle" } },
+    { { o.subtitle, "WovMuted" } },
+  }
+  add({ { "" } })
+  for i = 1, math.max(#portrait, #head) do
+    local left = util.pad(" " .. (portrait[i] or ""), TEXT_COL)
+    local row = { { left, "WovZone" } }
+    for _, c in ipairs(head[i] or {}) do
+      row[#row + 1] = c
+    end
+    add(row)
+  end
+  add({ { "" } })
+
+  for _, l in ipairs(M.wrap(table.concat(pages or {}, " "), WIDTH - 4)) do
+    add({ { "  " .. l } })
+  end
+  add({ { "" } })
+
+  para("Objective", o.teach.job, "WovTitle")
+  -- Keycaps, wrapped onto more rows when long keys don't fit side by side.
+  local rows, row, used = {}, {}, 0
+  for _, k in ipairs(o.teach.keys or {}) do
+    local w = math.max(util.width(k[1]) + 2, util.width(k[2] or ""), 3) + 3
+    if used + w > WIDTH - 14 and #row > 0 then
+      rows[#rows + 1], row, used = row, {}, 0
+    end
+    row[#row + 1], used = k, used + w
+  end
+  rows[#rows + 1] = #row > 0 and row or nil
+  for ri, keys in ipairs(rows) do
+    for i, l in ipairs(M.keycaps(keys)) do
+      add({ { ri == 1 and i == 2 and util.pad("  Keys", 14) or string.rep(" ", 14), "WovMuted" }, { l, "WovKey" } })
     end
   end
-  add({ { "" } })
-  add({ { "  ⚑ QUEST  ", "WovStar" }, { o.title, "WovTitle" } })
-  add({ { "  " .. o.subtitle, "WovMuted" } })
-  add({ { "" } })
-  for _, l in ipairs(M.trail_lines({ "  " }, o.trail, WIDTH - 4)) do
-    add(l)
+  if #rows > 0 then
+    add({ { "" } })
   end
-  add({ { "" } })
-  local caps = M.keycaps(o.teach.keys or {})
-  for i, l in ipairs(caps) do
-    add({ { i == 2 and util.pad("  You learn", 14) or string.rep(" ", 14), "WovMuted" }, { l, "WovKey" } })
-  end
-  add({ { "" } })
-  para("Hands", o.teach.hands or "")
-  add({ { "" } })
-  para("Your job", o.teach.job or "")
-  add({ { "" } })
-  para("Reward", o.reward)
-  add({ { "" } })
+  para("Tip", o.teach.hands)
+  para("Reward", o.reward, "WovStar")
   add({
     { "  " },
     { " a ", "WovStar" },
-    { " Accept quest     ", "WovTitle" },
-    { "q", "WovKey" },
-    { " Not now", "WovMuted" },
+    { " Accept     ", "WovTitle" },
+    { " d ", "WovKey" },
+    { " Decline", "WovMuted" },
   })
   add({ { "" } })
   return lines, marks
@@ -176,107 +187,21 @@ function M.show(opts)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = "wipe"
   vim.b[buf].completion = false
-  local win
   require("wov.hl").ensure()
-  local page, shown = 1, 0
-  local timer = vim.uv.new_timer()
   local closed = false
 
-  local function set(lines, marks)
-    if not vim.api.nvim_buf_is_valid(buf) then
-      return
-    end
-    vim.bo[buf].modifiable = true
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    vim.bo[buf].modifiable = false
-    vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-    for _, m in ipairs(marks) do
-      vim.api.nvim_buf_set_extmark(buf, ns, m[1], m[2], { end_col = math.min(m[3], #lines[m[1] + 1]), hl_group = m[4] })
-    end
-    local height = math.min(#lines, vim.o.lines - 4)
-    if win and vim.api.nvim_win_is_valid(win) then
-      vim.api.nvim_win_set_config(win, {
-        relative = "editor",
-        width = WIDTH,
-        height = height,
-        row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
-        col = math.floor((vim.o.columns - WIDTH) / 2),
-      })
-    end
+  local lines, marks = build(opts.offer, opts.giver, opts.pages)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].modifiable = false
+  for _, m in ipairs(marks) do
+    vim.api.nvim_buf_set_extmark(buf, ns, m[1], m[2], { end_col = math.min(m[3], #lines[m[1] + 1]), hl_group = m[4] })
   end
-
-  local function on_offer()
-    return page > #opts.pages
-  end
-
-  local function render()
-    if on_offer() then
-      set(build_offer(opts.offer))
-      return
-    end
-    local text = opts.pages[page]
-    local lines, marks = build_speech(opts.giver, text, shown)
-    local done = shown >= vim.fn.strchars(text)
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = util.pad("", TEXT_COL) .. (done and "⏎ continue" or "")
-    marks[#marks + 1] = { #lines - 1, 0, #lines[#lines], "WovMuted" }
-    set(lines, marks)
-  end
-
-  local function close()
-    if closed then
-      return
-    end
-    closed = true
-    timer:stop()
-    timer:close()
-    if win and vim.api.nvim_win_is_valid(win) then
-      vim.api.nvim_win_close(win, true)
-    end
-  end
-
-  local function type_on()
-    shown = 0
-    timer:stop()
-    timer:start(
-      0,
-      18,
-      vim.schedule_wrap(function()
-        if closed or on_offer() then
-          return
-        end
-        local total = vim.fn.strchars(opts.pages[page])
-        shown = math.min(total, shown + 2)
-        render()
-        if shown >= total then
-          timer:stop()
-        end
-      end)
-    )
-  end
-
-  local function advance()
-    if on_offer() then
-      return
-    end
-    local total = vim.fn.strchars(opts.pages[page])
-    if shown < total then
-      shown = total
-      timer:stop()
-    else
-      page = page + 1
-      if not on_offer() then
-        type_on()
-      end
-    end
-    render()
-  end
-
-  win = vim.api.nvim_open_win(buf, true, {
+  local height = math.min(#lines, vim.o.lines - 4)
+  local win = vim.api.nvim_open_win(buf, true, {
     relative = "editor",
     width = WIDTH,
-    height = 8,
-    row = 2,
+    height = height,
+    row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
     col = math.floor((vim.o.columns - WIDTH) / 2),
     style = "minimal",
     border = "rounded",
@@ -289,40 +214,31 @@ function M.show(opts)
   vim.wo[win].winhighlight = "NormalFloat:NormalFloat,FloatBorder:WovBorder"
   require("wov.ui.backdrop").hold_for(win)
 
+  local function close()
+    if closed then
+      return
+    end
+    closed = true
+    if vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_close(win, true)
+    end
+  end
   local function map(lhs, fn)
     vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true })
   end
-  for _, lhs in ipairs({ "<CR>", "<Space>", "j", "l" }) do
-    map(lhs, advance)
-  end
-  map("a", function()
-    if not on_offer() then
-      page, shown = #opts.pages + 1, 0
-      render()
-      return
-    end
-    close()
-    vim.schedule(opts.on_accept)
-  end)
-  map("A", function()
-    if on_offer() then
+  for _, lhs in ipairs({ "a", "A", "<CR>" }) do
+    map(lhs, function()
       close()
       vim.schedule(opts.on_accept)
-    end
-  end)
-  for _, lhs in ipairs({ "q", "<Esc>" }) do
+    end)
+  end
+  for _, lhs in ipairs({ "d", "q", "<Esc>" }) do
     map(lhs, function()
       close()
       vim.schedule(opts.on_decline)
     end)
   end
   vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = vim.schedule_wrap(close) })
-
-  if #opts.pages == 0 then
-    page = 1
-  end
-  render()
-  type_on()
   return close
 end
 

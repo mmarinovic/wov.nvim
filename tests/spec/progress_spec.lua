@@ -68,11 +68,14 @@ T.describe("world", function()
     progress.get().bosses.meadows = true
     T.ok(world.zone_unlocked(z2))
   end)
-  T.it("opens the boss after all three quests", function()
+  T.it("opens the boss after the learn quests", function()
     progress.set(progress.empty())
     local z = content.get("meadows")
     T.eq(world.next_quest(z), 1)
-    for qi = 1, 3 do
+    for qi, q in ipairs(z.quests) do
+      if q.optional then
+        break
+      end
       T.ok(not world.boss_open(z))
       for _, ch in ipairs(z.quests[qi].challenges) do
         progress.record(ch.id, { success = true, keys = 1, time = 1, par = 1 }, 2)

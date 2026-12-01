@@ -31,11 +31,12 @@ T.describe("content", function()
     end
   end)
 
-  T.it("has at least 3 quests of at least 5 challenges and a boss per zone", function()
+  T.it("has at least 3 quests and a boss per zone, 5 challenges per fixed quest", function()
     for _, z in ipairs(content.zones()) do
       T.ok(#z.quests >= 3, z.id .. " needs at least 3 quests")
       for qi, q in ipairs(z.quests) do
-        T.ok(#q.challenges >= 5, string.format("%s quest %d has %d challenges", z.id, qi, #q.challenges))
+        local need = q.fresh and 3 or 5
+        T.ok(#q.challenges >= need, string.format("%s quest %d has %d challenges", z.id, qi, #q.challenges))
       end
       T.ok(z.boss and z.boss.challenge, z.id .. " boss")
       T.ok(z.boss.challenge.time_limit, z.id .. " boss needs a time limit")
@@ -77,6 +78,32 @@ T.describe("side quests", function()
           local list = z.side(util.rng(seed * 7919))
           T.ok(#list >= 5, "side quest should have at least 5 challenges")
           for _, ch in ipairs(list) do
+            local res = T.play_solution(ch, zone_ctx(z))
+            T.ok(res.ok, ch.id .. ": " .. tostring(res.err))
+            T.ok(util.count_keys(ch.solution) <= ch.par, ch.id .. " over par")
+          end
+        end)
+      end
+    end
+  end
+end)
+
+T.describe("fresh quests", function()
+  -- Quests that lay out new challenges on every visit: replay several visits.
+  for _, z in ipairs(content.zones()) do
+    local gens = {}
+    for qi, q in ipairs(z.quests) do
+      if q.fresh then
+        gens[#gens + 1] = { "quest " .. qi, q.fresh }
+      end
+    end
+    if z.boss.fresh then
+      gens[#gens + 1] = { "boss", function(r) return { z.boss.fresh(r) } end }
+    end
+    for _, g in ipairs(gens) do
+      for seed = 1, tonumber(vim.env.WOV_SIDE_SEEDS or "4") do
+        T.it(string.format("%s %s seed %d", z.id, g[1], seed), function()
+          for _, ch in ipairs(g[2](util.rng(seed * 104729))) do
             local res = T.play_solution(ch, zone_ctx(z))
             T.ok(res.ok, ch.id .. ": " .. tostring(res.err))
             T.ok(util.count_keys(ch.solution) <= ch.par, ch.id .. " over par")

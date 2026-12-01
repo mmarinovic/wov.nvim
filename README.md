@@ -12,7 +12,7 @@ earn XP and stars, and keep sharp with daily drills and keystroke golf.
 ![Neovim 0.10+](https://img.shields.io/badge/Neovim-0.10%2B-57A143?logo=neovim&logoColor=white)
 ![Lua](https://img.shields.io/badge/Made%20with-Lua-2C2D72?logo=lua&logoColor=white)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-e0af68)
-![Challenges](https://img.shields.io/badge/challenges-310%20%2B%20endless-7aa2f7)
+![Challenges](https://img.shields.io/badge/challenges-289%20%2B%20endless-7aa2f7)
 
 </div>
 
@@ -27,7 +27,7 @@ practice into a game with honest scoring: every challenge has a **par** (the few
 can do it, worked out by a solver), and your keys are counted live. Beat par, beat the clock,
 earn three stars.
 
-- **10 zones, 310 challenges**, from `h j k l` to macros, each zone with a quest giver and a boss
+- **10 zones, 289 challenges**, from `h j k l` to macros, each zone with a quest giver and a boss
 - **Real text**: pages of TypeScript, Lua and prose, not toy grids
 - **Fair par**: every challenge is replayed in the test suite to prove its par is reachable
 - **Endless side quests**, freshly generated, plus a daily quest built from your weak spots
@@ -62,8 +62,9 @@ previous zone's boss.
   <img src="assets/map.png" width="700" alt="The world map: level and XP bar, ten zones with stars and status, details of the selected zone and its quest trail">
 </p>
 
-Press `⏎` to talk to the zone's quest giver. They tell you what you are about to learn, how to
-hold your hands, and what your job is. Press `a` to accept.
+Press `⏎` to talk to the zone's quest giver. One window tells you what's going on, your
+objective, the keys you'll learn, a tip for your hands and the reward. `a` accepts, `d`
+declines.
 
 <p align="center">
   <img src="assets/quest.png" width="600" alt="A quest offer from Forester Hollis: the h j k l keycaps, hand placement tips, the job and the reward">
@@ -83,7 +84,7 @@ hint if you were far over par. `⏎` next, `r` retry, `q` back to the map.
 
 | # | Zone | You learn |
 |---|---|---|
-| 1 | Homerow Forest | `h j k l`, counts like `7j`, on pages of real TypeScript and Lua |
+| 1 | Homerow Forest | `h j k l`, counts like `7j`, on pages of real TypeScript and Lua, new lanterns every visit |
 | 2 | Wordwood | `w b e ge`, `W B E`, `3w` |
 | 3 | Findfar Cliffs | `0 ^ $`, `f F t T`, `; ,` |
 | 4 | Insertia | `i a I A o O`, `<Esc>`, insert-mode `Ctrl-w` / `Ctrl-u` |
@@ -104,6 +105,10 @@ Each zone has five quests and a boss:
    done, and beating it unlocks the next zone.
 5. **Side quests**: open after the boss. Freshly generated every time (a solver works out par),
    so there is always more XP to earn.
+
+Homerow Forest is shorter: two learn quests (walking, then counts) and an optional timed
+quest, three pages each. Every visit picks new pages and lays a random number of lanterns on
+them, so it never plays the same way twice.
 
 Practice text is mostly plain prose, with TypeScript and Lua where code matters.
 
