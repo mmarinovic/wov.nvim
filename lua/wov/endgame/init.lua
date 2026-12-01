@@ -3,6 +3,7 @@
 -- your own config, checked by asking Neovim) and Raids (long timed edits).
 
 local content = require("wov.content")
+local float = require("wov.ui.float")
 local progress = require("wov.progress")
 local util = require("wov.util")
 local xp = require("wov.xp")
@@ -69,9 +70,8 @@ end
 ---------------------------------------------------------------------------
 
 local function bar(n, goal, width)
-  local full = math.floor(width * n / goal + 0.5)
-  return { { string.rep("█", full), "WovXpFull" }, { string.rep("░", width - full), "WovMuted" },
-    { string.format("  %d / %d", n, goal), "WovTitle" } }
+  local full, empty = xp.bar(n, goal, width)
+  return { { full, "WovXpFull" }, { empty, "WovMuted" }, { string.format("  %d / %d", n, goal), "WovTitle" } }
 end
 
 local function show_expedition(e, back)
@@ -201,6 +201,13 @@ function M.rows()
   return rows
 end
 
+local function close_and(fn)
+  return function(close)
+    close()
+    vim.schedule(fn)
+  end
+end
+
 local function open_locked(on_back)
   local lines = {
     "",
@@ -214,23 +221,13 @@ local function open_locked(on_back)
   for _, m in ipairs(M.missing()) do
     lines[#lines + 1] = { { "   ○ ", "WovLocked" }, { m } }
   end
-  lines[#lines + 1] = ""
-  lines[#lines + 1] = { { "  q", "WovKey" }, { " back", "WovMuted" } }
-  lines[#lines + 1] = ""
-  require("wov.ui.float").open(lines, {
+  vim.list_extend(lines, { "", { { "  q", "WovKey" }, { " back", "WovMuted" } }, "" })
+  local back = close_and(on_back)
+  float.open(lines, {
     title = "Endgame",
     width = 66,
     backdrop = true,
-    keys = {
-      q = function(close)
-        close()
-        vim.schedule(on_back)
-      end,
-      ["<Esc>"] = function(close)
-        close()
-        vim.schedule(on_back)
-      end,
-    },
+    keys = { q = back, ["<Esc>"] = back },
   })
 end
 
@@ -239,11 +236,9 @@ end
 ---@param force? boolean open even when locked (tests)
 function M.open(on_back, force)
   on_back = on_back or function() end
-  require("wov.hl").ensure()
   if not force and not M.unlocked() then
     return open_locked(on_back)
   end
-  local WIDTH = 66
   local rows = M.rows()
   local selectable = {}
   for i, r in ipairs(rows) do
@@ -252,34 +247,25 @@ function M.open(on_back, force)
     end
   end
   local sel = 1
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = "wipe"
-  vim.b[buf].completion = false
-  local ns = vim.api.nvim_create_namespace("wov_endgame")
-  local win
 
-  local function render()
-    local lines, marks = {}, {}
-    local function add(chunks)
-      local s, col = {}, 0
-      for _, c in ipairs(chunks) do
-        s[#s + 1] = c[1]
-        if c[2] then
-          marks[#marks + 1] = { #lines, col, col + #c[1], c[2] }
-        end
-        col = col + #c[1]
-      end
-      lines[#lines + 1] = table.concat(s)
+  local function render_lines()
+    local lines = {}
+    local function add(l)
+      lines[#lines + 1] = l
     end
     local lvl, into, span = xp.level(progress.get().xp)
     local full, empty = xp.bar(into, span, 20)
-    add({ { "" } })
-    add({ { "  Lv " .. lvl .. "  ", "WovTitle" }, { full, "WovXpFull" }, { empty, "WovMuted" },
-      { span > 0 and string.format("  %d/%d xp", into, span) or "  max level", "WovMuted" } })
+    add("")
+    add({
+      { "  Lv " .. lvl .. "  ", "WovTitle" },
+      { full, "WovXpFull" },
+      { empty, "WovMuted" },
+      { span > 0 and string.format("  %d/%d xp", into, span) or "  max level", "WovMuted" },
+    })
     local cursor_line = 1
     for i, r in ipairs(rows) do
       if r.heading then
-        add({ { "" } })
+        add("")
         add({ { "  " .. r.heading, "WovZone" }, { "   " .. r.note, "WovMuted" } })
       else
         local here = selectable[sel] == i
@@ -294,85 +280,45 @@ function M.open(on_back, force)
         })
       end
     end
-    add({ { "" } })
+    add("")
     add({ { "  j/k", "WovKey" }, { " choose   ", "WovMuted" }, { "⏎", "WovKey" }, { " open   ", "WovMuted" },
       { "q", "WovKey" }, { " back", "WovMuted" } })
-    add({ { "" } })
-    vim.bo[buf].modifiable = true
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    vim.bo[buf].modifiable = false
-    vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-    for _, m in ipairs(marks) do
-      vim.api.nvim_buf_set_extmark(buf, ns, m[1], m[2], { end_col = math.min(m[3], #lines[m[1] + 1]), hl_group = m[4] })
-    end
-    local height = math.min(#lines, vim.o.lines - 4)
-    local cfg = {
-      relative = "editor",
-      width = WIDTH,
-      height = height,
-      row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
-      col = math.floor((vim.o.columns - WIDTH) / 2),
-    }
-    if win and vim.api.nvim_win_is_valid(win) then
-      vim.api.nvim_win_set_config(win, cfg)
-    else
-      cfg.style, cfg.border, cfg.zindex = "minimal", "rounded", 50
-      cfg.title, cfg.title_pos = " ⚔ Endgame ", "center"
-      win = vim.api.nvim_open_win(buf, true, cfg)
-      vim.wo[win].wrap = false
-      vim.wo[win].cursorline = false
-      vim.wo[win].winhighlight = "NormalFloat:NormalFloat,FloatBorder:WovBorder"
-      require("wov.ui.backdrop").hold_for(win)
-      vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = vim.schedule_wrap(function()
-        if win and vim.api.nvim_win_is_valid(win) then
-          vim.api.nvim_win_close(win, true)
-        end
-      end) })
-    end
-    pcall(vim.api.nvim_win_set_cursor, win, { cursor_line, 0 })
+    add("")
+    return lines, cursor_line
   end
 
-  local function close()
-    if win and vim.api.nvim_win_is_valid(win) then
-      vim.api.nvim_win_close(win, true)
-    end
-  end
   local function reopen()
     M.open(on_back, force)
   end
-  local function map(lhs, fn)
-    vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true })
-  end
   local function move(d)
-    return function()
+    return function(_, redraw)
       sel = math.max(1, math.min(#selectable, sel + d))
-      render()
+      redraw()
     end
   end
-  map("j", move(1))
-  map("k", move(-1))
-  map("<Down>", move(1))
-  map("<Up>", move(-1))
-  map("<CR>", function()
-    local r = rows[selectable[sel]]
-    close()
-    vim.schedule(function()
-      if r.kind == "expedition" then
-        show_expedition(r.item, reopen)
-      elseif r.kind == "forge" then
-        show_forge(r.item, reopen)
-      else
-        play_raid(r.item, reopen)
-      end
-    end)
-  end)
-  for _, lhs in ipairs({ "q", "<Esc>" }) do
-    map(lhs, function()
-      close()
-      vim.schedule(on_back)
-    end)
-  end
-  render()
+  local back = close_and(on_back)
+  local openers = { expedition = show_expedition, forge = show_forge, raid = play_raid }
+  float.open(render_lines, {
+    title = "⚔ Endgame",
+    fixed_width = 66,
+    zindex = 50,
+    backdrop = true,
+    keys = {
+      j = move(1),
+      k = move(-1),
+      ["<Down>"] = move(1),
+      ["<Up>"] = move(-1),
+      ["<CR>"] = function(close)
+        local r = rows[selectable[sel]]
+        close()
+        vim.schedule(function()
+          openers[r.kind](r.item, reopen)
+        end)
+      end,
+      q = back,
+      ["<Esc>"] = back,
+    },
+  })
 end
 
 return M

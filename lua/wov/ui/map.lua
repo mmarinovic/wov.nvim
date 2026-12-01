@@ -2,10 +2,16 @@
 -- of the selected zone (story, what you learn, the trail).
 
 local content = require("wov.content")
-local dialog = require("wov.ui.dialog")
-local hl = require("wov.hl")
+local float = require("wov.ui.float")
 local progress = require("wov.progress")
 local util = require("wov.util")
+local world = require("wov.world")
+local xp = require("wov.xp")
+
+local M = {}
+
+local WIDTH = 80
+local selected = nil
 
 --- Cut `s` to `w` cells, at a space where possible, with … when cut.
 local function fit(s, w)
@@ -16,15 +22,48 @@ local function fit(s, w)
   cut = cut:match("^(.*%S)%s") or cut
   return cut .. "…"
 end
-local world = require("wov.world")
-local xp = require("wov.xp")
 
-local M = {}
+--- The trail through a zone: done ✓, current ◉, later ○, boss ☠.
+local function trail_chunks(zone, at)
+  local chunks = {}
+  for qi, q in ipairs(zone.quests) do
+    local name = q.name:gsub("^The ", "")
+    local mark, group
+    if qi == at then
+      mark, group = "◉", "WovStar"
+    elseif world.quest_done(zone, qi) then
+      mark, group = "✓", "WovGood"
+    else
+      mark, group = "○", "WovMuted"
+    end
+    chunks[#chunks + 1] = { mark .. " " .. name, group }
+    chunks[#chunks + 1] = { " ─ ", "WovMuted" }
+  end
+  local boss = zone.boss.name:gsub(",.*", ""):gsub("^The ", "")
+  chunks[#chunks + 1] = { "☠ " .. boss, at == "boss" and "WovBad" or "WovMuted" }
+  return chunks
+end
 
-local ns = vim.api.nvim_create_namespace("wov_map")
-local WIDTH = 80
-
-local selected = nil
+--- Wrap a trail across lines, breaking only between stops.
+local function trail_lines(prefix, chunks, width)
+  local indent = string.rep(" ", util.width(prefix[1]))
+  local lines, line, used = {}, { prefix }, util.width(prefix[1])
+  for i = 1, #chunks, 2 do
+    local stop, sep = chunks[i], chunks[i + 1]
+    local w = util.width(stop[1]) + (sep and util.width(sep[1]) or 0)
+    if used + w > width and #line > 1 then
+      lines[#lines + 1] = line
+      line, used = { { indent } }, #indent
+    end
+    line[#line + 1] = stop
+    if sep then
+      line[#line + 1] = sep
+    end
+    used = used + w
+  end
+  lines[#lines + 1] = line
+  return lines
+end
 
 local function zone_status(z)
   if not world.zone_unlocked(z) then
@@ -39,32 +78,23 @@ local function zone_status(z)
   return "in progress", "WovStar"
 end
 
---- Build the map lines. `pad` blank lines go above the key hints, so the
---- window keeps one height whichever zone is selected.
-local function build(pad)
+--- Build the map lines for selection `sel`. `pad` blank lines go above the
+--- key hints so the window keeps one height whichever zone is selected.
+local function build(zones, sel, pad)
   local d = progress.get()
-  local lines, marks = {}, {}
-  local zone_rows = {}
-  local function add(chunks)
-    local s, col = {}, 0
-    for _, c in ipairs(chunks) do
-      s[#s + 1] = c[1]
-      if c[2] then
-        marks[#marks + 1] = { #lines, col, col + #c[1], c[2] }
-      end
-      col = col + #c[1]
-    end
-    lines[#lines + 1] = table.concat(s)
+  local lines = {}
+  local function add(l)
+    lines[#lines + 1] = l
   end
   local function para(label, text, group)
-    for i, l in ipairs(dialog.wrap(text, WIDTH - 15)) do
+    for i, l in ipairs(util.wrap(text, WIDTH - 15)) do
       add({ { i == 1 and util.pad("  " .. label, 13) or string.rep(" ", 13), "WovMuted" }, { l, group } })
     end
   end
 
   local lvl, into, span = xp.level(d.xp)
   local full, empty = xp.bar(into, span, 24)
-  add({ { "" } })
+  add("")
   add({
     { "  Lv " .. lvl .. "  ", "WovTitle" },
     { full, "WovXpFull" },
@@ -75,7 +105,7 @@ local function build(pad)
   })
   local daily_done = type(d.daily) == "table" and d.daily.day == progress.today() and d.daily.done
   add({
-    { "  ", nil },
+    { "  " },
     { "d", "WovKey" },
     { daily_done and " daily quest ✓   " or " daily quest   ", daily_done and "WovGood" or "WovMuted" },
     { "a", "WovKey" },
@@ -85,43 +115,40 @@ local function build(pad)
     { "E", "WovKey" },
     { require("wov.endgame").unlocked() and " endgame" or " endgame (locked)", "WovMuted" },
   })
-  add({ { "  " .. string.rep("─", WIDTH - 4), "WovMuted" } })
+  local rule = { { "  " .. string.rep("─", WIDTH - 4), "WovMuted" } }
+  add(rule)
 
-  local zones = content.zones()
   for i, z in ipairs(zones) do
     local status, sgroup = zone_status(z)
     local unlocked = world.zone_unlocked(z)
     local got, max = world.stars_of(world.zone_ids(z))
-    zone_rows[i] = #lines
-    local sel = i == selected
+    local here = i == sel
     add({
-      { sel and " ▸ " or "   ", "WovStar" },
+      { here and " ▸ " or "   ", "WovStar" },
       { string.format("%2d  ", z.num), "WovMuted" },
-      { util.pad(z.name, 22), unlocked and (sel and "WovTitle" or "WovZone") or "WovLocked" },
+      { util.pad(z.name, 22), unlocked and (here and "WovTitle" or "WovZone") or "WovLocked" },
       { util.pad(unlocked and string.format("★ %d/%d", got, max) or "", 12), "WovStar" },
       { util.pad(unlocked and fit(z.skills, 21) or "", 22), "WovMuted" },
       { status, sgroup },
     })
   end
-  add({ { "  " .. string.rep("─", WIDTH - 4), "WovMuted" } })
+  add(rule)
 
-  local z = zones[selected]
+  local z = zones[sel]
   local keys_line
   if z then
     add({ { "  " .. z.name, "WovTitle" } })
     para("", z.tagline, "WovMuted")
-    add({ { "" } })
+    add("")
     if world.zone_unlocked(z) then
       para("Story", z.story or "")
       para("You learn", z.learn or z.skills)
-      add({ { "" } })
-      local stops = dialog.trail(z, world.boss_open(z) and "boss" or (world.next_quest(z) or 1), function(qi)
-        return world.quest_done(z, qi)
-      end)
-      for _, l in ipairs(dialog.trail_lines({ "  Trail      ", "WovMuted" }, stops, WIDTH - 4)) do
+      add("")
+      local stops = trail_chunks(z, world.boss_open(z) and "boss" or (world.next_quest(z) or 1))
+      for _, l in ipairs(trail_lines({ "  Trail      ", "WovMuted" }, stops, WIDTH - 4)) do
         add(l)
       end
-      add({ { "" } })
+      add("")
       local nq = world.next_quest(z)
       local who = z.giver and z.giver.name or "the quest giver"
       local enter = nq and ("talk to " .. who) or (world.boss_beaten(z) and "fight the boss again" or "face the boss")
@@ -141,23 +168,22 @@ local function build(pad)
       local prev_zone = content.get(content.order[z.num - 1])
       para("Locked", string.format("Defeat %s in %s to open the way.", prev_zone.boss.name, prev_zone.name), "WovLocked")
       para("You learn", z.learn or z.skills, "WovLocked")
-      add({ { "" } })
+      add("")
       keys_line = { { "  q", "WovKey" }, { " close", "WovMuted" } }
     end
   end
   for _ = 1, pad or 0 do
-    add({ { "" } })
+    add("")
   end
   if keys_line then
     add(keys_line)
   end
-  add({ { "" } })
-  return lines, marks
+  add("")
+  return lines
 end
 
----@param play { quest: fun(zone: wov.Zone, qi: integer), boss: fun(zone: wov.Zone), log?: fun() }
+---@param play { quest: fun(zone: wov.Zone, qi: integer), boss: fun(zone: wov.Zone), side: fun(zone: wov.Zone), daily?: fun(), arena?: fun(), log?: fun(), endgame?: fun() }
 function M.open(play)
-  hl.ensure()
   local zones = content.zones()
   if not selected then
     selected = 1
@@ -168,88 +194,26 @@ function M.open(play)
     end
   end
 
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = "wipe"
-  vim.b[buf].completion = false
-  local win
-
-  -- The tallest zone sets the height for all of them.
-  local function tallest()
-    local keep, most = selected, 0
-    for i = 1, #zones do
-      selected = i
-      most = math.max(most, #build())
-    end
-    selected = keep
-    return most
+  -- The tallest zone sets one fixed height for all of them.
+  local tallest = 0
+  for i = 1, #zones do
+    tallest = math.max(tallest, #build(zones, i))
   end
 
-  local function render()
-    local lines, marks = build()
-    local most = tallest()
-    if #lines < most then
-      lines, marks = build(most - #lines)
-    end
-    vim.bo[buf].modifiable = true
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    vim.bo[buf].modifiable = false
-    vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-    for _, m in ipairs(marks) do
-      vim.api.nvim_buf_set_extmark(buf, ns, m[1], m[2], { end_col = math.min(m[3], #lines[m[1] + 1]), hl_group = m[4] })
-    end
-    local height = math.min(#lines, vim.o.lines - 4)
-    local cfg = {
-      relative = "editor",
-      width = WIDTH,
-      height = height,
-      row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
-      col = math.floor((vim.o.columns - WIDTH) / 2),
-    }
-    if win and vim.api.nvim_win_is_valid(win) then
-      vim.api.nvim_win_set_config(win, cfg)
-    else
-      cfg.style = "minimal"
-      cfg.border = "rounded"
-      cfg.title = " ⚔ World of Vim "
-      cfg.title_pos = "center"
-      cfg.zindex = 50
-      win = vim.api.nvim_open_win(buf, true, cfg)
-      require("wov.ui.backdrop").hold_for(win)
-      vim.wo[win].wrap = false
-      vim.wo[win].cursorline = false
-      vim.wo[win].winhighlight = "NormalFloat:NormalFloat,FloatBorder:WovBorder"
-    end
-  end
-
-  local function close()
-    if win and vim.api.nvim_win_is_valid(win) then
-      vim.api.nvim_win_close(win, true)
-    end
-  end
-
-  local function map(lhs, fn)
-    vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true })
-  end
   local function move(delta)
-    return function()
+    return function(_, redraw)
       selected = math.max(1, math.min(#zones, selected + delta))
-      render()
+      redraw()
     end
   end
-  map("j", move(1))
-  map("k", move(-1))
-  map("<Down>", move(1))
-  map("<Up>", move(-1))
-  map("gg", function()
-    selected = 1
-    render()
-  end)
-  map("G", function()
-    selected = #zones
-    render()
-  end)
+  local function jump(to)
+    return function(_, redraw)
+      selected = to
+      redraw()
+    end
+  end
   local function with_zone(fn)
-    return function()
+    return function(close)
       local z = zones[selected]
       if not world.zone_unlocked(z) then
         vim.notify("WoV: " .. z.name .. " is still locked", vim.log.levels.INFO)
@@ -261,67 +225,57 @@ function M.open(play)
       end)
     end
   end
-  map(
-    "<CR>",
-    with_zone(function(z)
+
+  local keys = {
+    j = move(1),
+    k = move(-1),
+    ["<Down>"] = move(1),
+    ["<Up>"] = move(-1),
+    gg = jump(1),
+    G = jump(#zones),
+    ["<CR>"] = with_zone(function(z)
       local nq = world.next_quest(z)
       if nq then
         play.quest(z, nq)
       else
         play.boss(z)
       end
-    end)
-  )
+    end),
+    b = with_zone(play.boss),
+    s = with_zone(play.side),
+    q = function(close)
+      close()
+    end,
+    ["<Esc>"] = function(close)
+      close()
+    end,
+  }
   for qi = 1, 9 do
-    map(
-      tostring(qi),
-      with_zone(function(z)
-        if z.quests[qi] then
-          play.quest(z, qi)
-        end
-      end)
-    )
-  end
-  map(
-    "b",
-    with_zone(function(z)
-      play.boss(z)
-    end)
-  )
-  map(
-    "s",
-    with_zone(function(z)
-      play.side(z)
-    end)
-  )
-  if play.arena then
-    map("a", function()
-      close()
-      vim.schedule(play.arena)
+    keys[tostring(qi)] = with_zone(function(z)
+      if z.quests[qi] then
+        play.quest(z, qi)
+      end
     end)
   end
-  if play.daily then
-    map("d", function()
-      close()
-      vim.schedule(play.daily)
-    end)
+  for lhs, field in pairs({ a = "arena", d = "daily", E = "endgame", L = "log" }) do
+    if play[field] then
+      keys[lhs] = function(close)
+        close()
+        vim.schedule(play[field])
+      end
+    end
   end
-  if play.endgame then
-    map("E", function()
-      close()
-      vim.schedule(play.endgame)
-    end)
-  end
-  if play.log then
-    map("L", function()
-      close()
-      vim.schedule(play.log)
-    end)
-  end
-  map("q", close)
-  map("<Esc>", close)
-  vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = vim.schedule_wrap(close) })
-  render()
+
+  float.open(function()
+    local lines = build(zones, selected)
+    return #lines < tallest and build(zones, selected, tallest - #lines) or lines
+  end, {
+    title = "⚔ World of Vim",
+    fixed_width = WIDTH,
+    zindex = 50,
+    backdrop = true,
+    keys = keys,
+  })
 end
 
 return M

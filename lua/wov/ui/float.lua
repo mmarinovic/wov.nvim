@@ -1,68 +1,100 @@
--- Small helper for centered floating windows built from highlighted chunks.
+-- Helper for floating windows built from highlighted chunks.
 
+local hl = require("wov.hl")
 local util = require("wov.util")
 
 local M = {}
 
-local ns = vim.api.nvim_create_namespace("wov_float")
+local default_ns = vim.api.nvim_create_namespace("wov_float")
 
 ---@alias wov.Chunk {[1]: string, [2]?: string}
 ---@alias wov.Line wov.Chunk[]|string
 
---- Open a centered float.
+--- Render highlighted lines into `buf`. Returns max display width and line count.
+---@param buf integer
 ---@param lines wov.Line[]
----@param opts { title?: string, width?: integer, keys?: table<string, function>, on_close?: function, footer?: string, enter?: boolean, backdrop?: boolean }
----@return integer buf, integer win, function close
-function M.open(lines, opts)
-  opts = opts or {}
-  local text, marks = {}, {}
-  local width = opts.width or 0
+---@param ns? integer
+---@return integer width, integer height
+function M.render(buf, lines, ns)
+  ns = ns or default_ns
+  local text, marks, width = {}, {}, 0
   for i, line in ipairs(lines) do
     if type(line) == "string" then
       line = { { line } }
     end
     local s, col = {}, 0
     for _, chunk in ipairs(line) do
-      s[#s + 1] = chunk[1]
-      if chunk[2] then
-        marks[#marks + 1] = { i - 1, col, col + #chunk[1], chunk[2] }
+      local t = chunk[1]
+      s[#s + 1] = t
+      if chunk[2] and #t > 0 then
+        marks[#marks + 1] = { i - 1, col, col + #t, chunk[2] }
       end
-      col = col + #chunk[1]
+      col = col + #t
     end
     text[i] = table.concat(s)
     width = math.max(width, util.width(text[i]))
   end
+  vim.bo[buf].modifiable = true
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, text)
+  vim.bo[buf].modifiable = false
+  vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  for _, m in ipairs(marks) do
+    vim.api.nvim_buf_set_extmark(buf, ns, m[1], m[2], { end_col = math.min(m[3], #text[m[1] + 1]), hl_group = m[4] })
+  end
+  return width, #text
+end
+
+--- Open a centered float. `content` is either a list of lines or a function
+--- returning `lines, cursor_row?` (re-run whenever `redraw()` is called).
+---@param content wov.Line[]|fun(): wov.Line[], integer?
+---@param opts? { title?: string, footer?: string, width?: integer, fixed_width?: integer, zindex?: integer, cursorline?: boolean, enter?: boolean, backdrop?: boolean, keys?: table<string, fun(close: fun(), redraw: fun())>, on_close?: fun() }
+---@return integer buf, integer win, fun() close, fun() redraw
+function M.open(content, opts)
+  opts = opts or {}
+  hl.ensure()
 
   local buf = vim.api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = "wipe"
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, text)
-  for _, m in ipairs(marks) do
-    vim.api.nvim_buf_set_extmark(buf, ns, m[1], m[2], { end_col = m[3], hl_group = m[4] })
-  end
-  vim.bo[buf].modifiable = false
   vim.b[buf].completion = false
 
-  width = math.min(width + 2, vim.o.columns - 4)
-  local height = math.min(#text, vim.o.lines - 4)
-  local win = vim.api.nvim_open_win(buf, opts.enter ~= false, {
-    relative = "editor",
-    width = width,
-    height = height,
-    row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
-    col = math.floor((vim.o.columns - width) / 2),
-    style = "minimal",
-    border = "rounded",
-    title = opts.title and (" " .. opts.title .. " ") or nil,
-    title_pos = opts.title and "center" or nil,
-    footer = opts.footer and (" " .. opts.footer .. " ") or nil,
-    footer_pos = opts.footer and "center" or nil,
-    zindex = 60,
-  })
-  vim.wo[win].winhighlight = "NormalFloat:NormalFloat,FloatBorder:WovBorder"
-  vim.wo[win].cursorline = false
-  vim.wo[win].wrap = false
-  if opts.backdrop then
-    require("wov.ui.backdrop").hold_for(win)
+  local win
+  local function redraw()
+    local lines, cursor_row = content, nil
+    if type(content) == "function" then
+      lines, cursor_row = content()
+    end
+    local max_w, count = M.render(buf, lines, default_ns)
+    local width = opts.fixed_width and math.min(opts.fixed_width, vim.o.columns - 4)
+      or math.min(math.max(opts.width or 0, max_w) + 2, vim.o.columns - 4)
+    local height = math.min(count, vim.o.lines - 4)
+    local cfg = {
+      relative = "editor",
+      width = width,
+      height = height,
+      row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
+      col = math.floor((vim.o.columns - width) / 2),
+    }
+    if win and vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_set_config(win, cfg)
+    else
+      cfg.style = "minimal"
+      cfg.border = "rounded"
+      cfg.title = opts.title and (" " .. opts.title .. " ") or nil
+      cfg.title_pos = opts.title and "center" or nil
+      cfg.footer = opts.footer and (" " .. opts.footer .. " ") or nil
+      cfg.footer_pos = opts.footer and "center" or nil
+      cfg.zindex = opts.zindex or 60
+      win = vim.api.nvim_open_win(buf, opts.enter ~= false, cfg)
+      vim.wo[win].winhighlight = "NormalFloat:NormalFloat,FloatBorder:WovBorder"
+      vim.wo[win].cursorline = opts.cursorline or false
+      vim.wo[win].wrap = false
+      if opts.backdrop then
+        require("wov.ui.backdrop").hold_for(win)
+      end
+    end
+    if cursor_row then
+      pcall(vim.api.nvim_win_set_cursor, win, { cursor_row, 0 })
+    end
   end
 
   local closed = false
@@ -71,7 +103,7 @@ function M.open(lines, opts)
       return
     end
     closed = true
-    if vim.api.nvim_win_is_valid(win) then
+    if win and vim.api.nvim_win_is_valid(win) then
       vim.api.nvim_win_close(win, true)
     end
     if opts.on_close then
@@ -81,17 +113,16 @@ function M.open(lines, opts)
 
   for lhs, fn in pairs(opts.keys or {}) do
     vim.keymap.set("n", lhs, function()
-      fn(close)
+      fn(close, redraw)
     end, { buffer = buf, nowait = true })
   end
   vim.api.nvim_create_autocmd("WinLeave", {
     buffer = buf,
     once = true,
-    callback = function()
-      vim.schedule(close)
-    end,
+    callback = vim.schedule_wrap(close),
   })
-  return buf, win, close
+  redraw()
+  return buf, win, close, redraw
 end
 
 return M

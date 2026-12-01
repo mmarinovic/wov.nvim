@@ -2,6 +2,7 @@
 
 local buffer = require("wov.game.buffer")
 local diff = require("wov.game.diff")
+local float = require("wov.ui.float")
 local keys = require("wov.game.keys")
 local util = require("wov.util")
 
@@ -22,6 +23,10 @@ local mouse_keys = {
 
 local function esc(s)
   return (tostring(s):gsub("%%", "%%%%"))
+end
+
+local function fmt_clock(t, limit)
+  return limit and (util.fmt_time(math.max(0, limit - t)) .. " left") or util.fmt_time(t)
 end
 
 ---@class wov.Game
@@ -55,14 +60,7 @@ function M.new(ch, ctx)
 end
 
 function Game:forbidden()
-  local list = {}
-  for _, k in ipairs(self.ctx.forbid or {}) do
-    list[#list + 1] = k
-  end
-  for _, k in ipairs(self.ch.forbid or {}) do
-    list[#list + 1] = k
-  end
-  return list
+  return util.concat(self.ctx.forbid or {}, self.ch.forbid or {})
 end
 
 --- Put the challenge into window `win` (and a target split for edits).
@@ -111,6 +109,10 @@ function Game:mount(win)
     vim.api.nvim_win_call(win, function()
       vim.fn.winrestview({ topline = ch.topline, lnum = ch.cursor[1], col = ch.cursor[2] })
     end)
+  end
+  self.max_line_width = 0
+  for _, l in ipairs(ch.start) do
+    self.max_line_width = math.max(self.max_line_width, util.width(l))
   end
   self:resolve_targets()
   self:scenery()
@@ -171,55 +173,49 @@ function Game:scenery()
 end
 
 function Game:render()
-  if self.ch.kind == "move" then
-    vim.api.nvim_buf_clear_namespace(self.buf, ns, 0, -1)
-    for i, t in ipairs(self.targets) do
-      if i >= self.ti then
-        local line = vim.api.nvim_buf_get_lines(self.buf, t[1] - 1, t[1], false)[1] or ""
-        local cur = i == self.ti
-        local group = cur and "WovTarget" or "WovTargetNext"
-        if self.ctx.glyph and self.ch.mark == "highlight" then
-          -- Code pages: light up the character itself (the text stays
-          -- readable) and hang the lantern at the end of the line.
-          local len = #(line:sub(t[2] + 1):match("^[%z\1-\127\194-\244][\128-\191]*") or "")
-          vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
-            end_col = t[2] + math.max(len, 1),
-            hl_group = cur and "WovTarget" or "WovTargetNext",
-            priority = cur and 300 or 250,
-          })
-          vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, 0, {
-            virt_text = {
-              { "  " .. (cur and self.ctx.glyph or (self.ctx.glyph_next or "○")), cur and "WovLantern" or "WovLanternNext" },
-            },
-            virt_text_pos = "eol",
-            priority = cur and 300 or 250,
-          })
-        elseif self.ctx.glyph then
-          local g = cur and self.ctx.glyph or (self.ctx.glyph_next or "○")
-          vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
-            virt_text = { { g, group } },
-            virt_text_pos = "overlay",
-            priority = cur and 300 or 250,
-          })
-        else
-          local len = #(line:sub(t[2] + 1):match("^[%z\1-\127\194-\244][\128-\191]*") or "")
-          if len == 0 then
-            vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
-              virt_text = { { "◂", group } },
-              virt_text_pos = "overlay",
-            })
-          else
-            vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
-              end_col = t[2] + len,
-              hl_group = group,
-              priority = cur and 300 or 250,
-            })
-          end
-        end
-      end
-    end
-  else
+  if self.ch.kind ~= "move" then
     self.hunks = diff.render(self.buf, self.tbuf)
+    return
+  end
+  vim.api.nvim_buf_clear_namespace(self.buf, ns, 0, -1)
+  for i = self.ti, #self.targets do
+    local t = self.targets[i]
+    local line = vim.api.nvim_buf_get_lines(self.buf, t[1] - 1, t[1], false)[1] or ""
+    local cur = i == self.ti
+    local prio = cur and 300 or 250
+    local group = cur and "WovTarget" or "WovTargetNext"
+    local glyph = self.ctx.glyph and (cur and self.ctx.glyph or (self.ctx.glyph_next or "○"))
+    local len = #(line:sub(t[2] + 1):match("^[%z\1-\127\194-\244][\128-\191]*") or "")
+    if glyph and self.ch.mark == "highlight" then
+      -- Code pages: light up the character itself and hang the lantern at EOL.
+      vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
+        end_col = t[2] + math.max(len, 1),
+        hl_group = group,
+        priority = prio,
+      })
+      vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, 0, {
+        virt_text = { { "  " .. glyph, cur and "WovLantern" or "WovLanternNext" } },
+        virt_text_pos = "eol",
+        priority = prio,
+      })
+    elseif glyph then
+      vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
+        virt_text = { { glyph, group } },
+        virt_text_pos = "overlay",
+        priority = prio,
+      })
+    elseif len == 0 then
+      vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
+        virt_text = { { "◂", group } },
+        virt_text_pos = "overlay",
+      })
+    else
+      vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, t[2], {
+        end_col = t[2] + len,
+        hl_group = group,
+        priority = prio,
+      })
+    end
   end
 end
 
@@ -288,8 +284,7 @@ function Game:hud()
     (over and "%#WovHudOver#" or "%#WovHudKeys#") .. n,
     "%#WovHudMuted#/" .. ch.par,
     "%#WovHudMuted#  ⏱ ",
-    ((tl and t > tl * 0.75) and "%#WovHudOver#" or "%#WovHudMuted#")
-      .. (tl and (util.fmt_time(math.max(0, tl - t)) .. " left") or util.fmt_time(t)),
+    ((tl and t > tl * 0.75) and "%#WovHudOver#" or "%#WovHudMuted#") .. fmt_clock(t, tl),
   }
   if self.ch.kind == "move" and #self.targets > 1 then
     parts[#parts + 1] = "%#WovHudMuted#  ◆ " .. (self.ti - 1) .. "/" .. #self.targets
@@ -335,48 +330,30 @@ function Game:panel()
   local width = vim.api.nvim_win_get_width(self.win)
   local inner = 34
   -- Only where it can't cover the page (the number column is about 6 wide).
-  local longest = 0
-  for _, l in ipairs(ch.start) do
-    longest = math.max(longest, vim.fn.strdisplaywidth(l))
-  end
-  if width < longest + 6 + inner + 4 then
+  if width < (self.max_line_width or 0) + 6 + inner + 4 then
     self:close_panel()
     return
   end
   local n = self.counter and self.counter.count or 0
   local got, total = math.min(self.ti - 1, #self.targets), #self.targets
   local quest = (ctx.title or ch.id):match("· (.+)$") or ctx.title or ch.id
-  local lines, marks = {}, {}
-  local function add(chunks)
-    local text, col = {}, 0
-    for _, c in ipairs(chunks) do
-      text[#text + 1] = c[1]
-      if c[2] then
-        marks[#marks + 1] = { #lines, col, col + #c[1], c[2] }
-      end
-      col = col + #c[1]
-    end
-    lines[#lines + 1] = table.concat(text)
+  local lines = {}
+  local function add(l)
+    lines[#lines + 1] = l
   end
+  local function para(text, group)
+    for _, l in ipairs(util.wrap(text, inner - 1)) do
+      add({ { " " .. l, group } })
+    end
+  end
+
   add({ { " ⚑ ", "WovHudTitle" }, { quest, "WovHudTitle" } })
   if ctx.progress then
     add({ { "   challenge " .. ctx.progress:gsub("/", " of "), "WovMuted" } })
   end
-  add({ { "" } })
-  local function para(text, group)
-    local line = ""
-    for word in text:gmatch("%S+") do
-      if #line + #word + 1 > inner - 1 and line ~= "" then
-        add({ { " " .. line, group } })
-        line = word
-      else
-        line = line == "" and word or (line .. " " .. word)
-      end
-    end
-    add({ { " " .. line, group } })
-  end
+  add("")
   para(ch.goal or ctx.goal or "Reach the highlighted spot")
-  add({ { "" } })
+  add("")
   local glyph, nextg = ctx.glyph or "◆", ctx.glyph_next or "◇"
   local row = {}
   for i = 1, total do
@@ -385,15 +362,13 @@ function Game:panel()
   add({ { " lanterns ", "WovMuted" }, { table.concat(row, " "), "WovLantern" }, { "   " .. got .. " of " .. total, "WovHudKeys" } })
   local over = n > ch.par
   add({ { " keys     ", "WovMuted" }, { tostring(n), over and "WovHudOver" or "WovHudKeys" }, { " / par " .. ch.par, "WovMuted" } })
-  local tl = ch.time_limit
-  local t = self:elapsed()
-  add({ { " time     ", "WovMuted" }, { tl and (util.fmt_time(math.max(0, tl - t)) .. " left") or util.fmt_time(t), "WovMuted" } })
+  add({ { " time     ", "WovMuted" }, { fmt_clock(self:elapsed(), ch.time_limit), "WovMuted" } })
   if ctx.skills then
     add({ { " use      ", "WovMuted" }, { ctx.skills, "WovKey" } })
   end
   add({ { " map      ", "WovMuted" }, { ":WoV", "WovKey" }, { "  (ends quest)", "WovMuted" } })
   if self.flash_msg and util.now() < (self.flash_until or 0) then
-    add({ { "" } })
+    add("")
     para(self.flash_msg, "WovFlash")
   end
 
@@ -401,11 +376,7 @@ function Game:panel()
     self.pbuf = vim.api.nvim_create_buf(false, true)
     vim.bo[self.pbuf].bufhidden = "wipe"
   end
-  vim.api.nvim_buf_set_lines(self.pbuf, 0, -1, false, lines)
-  vim.api.nvim_buf_clear_namespace(self.pbuf, ns_panel, 0, -1)
-  for _, m in ipairs(marks) do
-    vim.api.nvim_buf_set_extmark(self.pbuf, ns_panel, m[1], m[2], { end_col = m[3], hl_group = m[4] })
-  end
+  float.render(self.pbuf, lines, ns_panel)
   local cfg = {
     relative = "win",
     win = self.win,

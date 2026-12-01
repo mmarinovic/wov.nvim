@@ -4,7 +4,6 @@
 local achievements = require("wov.achievements")
 local content = require("wov.content")
 local float = require("wov.ui.float")
-local hl = require("wov.hl")
 local progress = require("wov.progress")
 local util = require("wov.util")
 local world = require("wov.world")
@@ -41,7 +40,6 @@ function M.next_goal()
 end
 
 function M.open(on_close)
-  hl.ensure()
   local d = progress.get()
   local lines = {}
   local function add(l)
@@ -86,11 +84,7 @@ function M.open(on_close)
     end
   end
   add("")
-  local n = 0
-  for _ in pairs(d.achievements) do
-    n = n + 1
-  end
-  add({ { "  Achievements ", "WovTitle" }, { string.format("%d/%d", n, #achievements.list), "WovMuted" } })
+  add({ { "  Achievements ", "WovTitle" }, { string.format("%d/%d", vim.tbl_count(d.achievements), #achievements.list), "WovMuted" } })
   for _, a in ipairs(achievements.list) do
     local got = d.achievements[a.id]
     add({
@@ -102,8 +96,9 @@ function M.open(on_close)
   add("")
   add({ { "  q", "WovKey" }, { " close   ", "WovMuted" }, { "j k", "WovKey" }, { " scroll", "WovMuted" } })
   add("")
-  local _, win = float.open(lines, {
+  float.open(lines, {
     backdrop = true,
+    cursorline = true,
     title = "Quest log",
     keys = {
       q = function(close)
@@ -117,7 +112,6 @@ function M.open(on_close)
       end,
     },
   })
-  vim.wo[win].cursorline = true
 end
 
 return M
