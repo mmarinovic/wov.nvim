@@ -81,7 +81,9 @@ local function build(pad)
     { "a", "WovKey" },
     { " arena   ", "WovMuted" },
     { "L", "WovKey" },
-    { " quest log", "WovMuted" },
+    { " quest log   ", "WovMuted" },
+    { "E", "WovKey" },
+    { require("wov.endgame").unlocked() and " endgame" or " endgame (locked)", "WovMuted" },
   })
   add({ { "  " .. string.rep("─", WIDTH - 4), "WovMuted" } })
 
@@ -305,6 +307,12 @@ function M.open(play)
     map("d", function()
       close()
       vim.schedule(play.daily)
+    end)
+  end
+  if play.endgame then
+    map("E", function()
+      close()
+      vim.schedule(play.endgame)
     end)
   end
   if play.log then

@@ -97,7 +97,8 @@ end
 ---@class wov.DialogOpts
 ---@field giver { name: string, portrait: string[] }
 ---@field pages string[] what the giver says, shown as one paragraph
----@field offer { title: string, subtitle: string, teach: table, reward: string }
+---@field offer { title: string, subtitle: string, teach: table, reward: string, code?: string[], status?: table, accept_label?: string, decline_label?: string }
+---@field extra? { key: string, label: string, fn: fun(close: fun()) }[] more buttons
 ---@field on_accept fun()
 ---@field on_decline fun()
 
@@ -169,15 +170,28 @@ local function build(o, giver, pages)
   if #rows > 0 then
     add({ { "" } })
   end
+  if o.code then
+    for i, l in ipairs(o.code) do
+      add({ { i == 1 and util.pad("  Code", 14) or string.rep(" ", 14), "WovMuted" }, { l, "WovKey" } })
+    end
+    add({ { "" } })
+  end
   para("Tip", o.teach.hands)
   para("Reward", o.reward, "WovStar")
-  add({
+  if o.status then
+    add(vim.list_extend({ { util.pad("  Progress", 14), "WovMuted" } }, o.status))
+    add({ { "" } })
+  end
+  local buttons = {
     { "  " },
     { " a ", "WovStar" },
-    { " Accept     ", "WovTitle" },
-    { " d ", "WovKey" },
-    { " Decline", "WovMuted" },
-  })
+    { " " .. (o.accept_label or "Accept") .. "     ", "WovTitle" },
+  }
+  for _, x in ipairs(o.extra or {}) do
+    vim.list_extend(buttons, { { " " .. x.key .. " ", "WovKey" }, { " " .. x.label .. "     ", "WovMuted" } })
+  end
+  vim.list_extend(buttons, { { " d ", "WovKey" }, { " " .. (o.decline_label or "Decline"), "WovMuted" } })
+  add(buttons)
   add({ { "" } })
   return lines, marks
 end
@@ -190,6 +204,7 @@ function M.show(opts)
   require("wov.hl").ensure()
   local closed = false
 
+  opts.offer.extra = opts.extra
   local lines, marks = build(opts.offer, opts.giver, opts.pages)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].modifiable = false
@@ -236,6 +251,11 @@ function M.show(opts)
     map(lhs, function()
       close()
       vim.schedule(opts.on_decline)
+    end)
+  end
+  for _, x in ipairs(opts.extra or {}) do
+    map(x.key, function()
+      x.fn(close)
     end)
   end
   vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = vim.schedule_wrap(close) })

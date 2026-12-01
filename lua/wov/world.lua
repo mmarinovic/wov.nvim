@@ -109,8 +109,8 @@ function M.on_result(item, res, stars)
   local replay = not item.side and before ~= nil and (before.wins or 0) > 0
   local _, first_try = progress.record(item.challenge.id, res, stars)
   local gained = xp.award({
-    zone_num = zone and zone.num or 1,
-    boss = item.quest == "boss",
+    zone_num = zone and zone.num or item.zone_num or 1,
+    boss = item.quest == "boss" or item.raid == true,
     stars = stars,
     first_try = first_try,
     replay = replay,

@@ -21,6 +21,7 @@ function M.empty()
     streak = { last = nil, count = 0, best = 0 },
     daily = {}, -- { day, ids, done }
     strict = false,
+    endgame = { expeditions = {}, forge = {} }, -- id -> state; see wov.endgame
   }
 end
 

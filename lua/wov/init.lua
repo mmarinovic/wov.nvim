@@ -11,6 +11,12 @@ function M.setup(opts)
   if M.config.strict or saved then
     require("wov.strict").enable(strict_opts)
   end
+  require("wov.endgame").setup()
+end
+
+--- The endgame: expeditions, the Forge and raids.
+function M.endgame()
+  require("wov.endgame").open(M.map)
 end
 
 local function content()
@@ -369,6 +375,7 @@ function M.map()
     arena = M.arena,
     side = M.side,
     quest = M.talk,
+    endgame = M.endgame,
     boss = function(zone)
       M.talk(zone, "boss")
     end,
@@ -394,6 +401,7 @@ M.subcommands = {
   map = M.map,
   daily = M.daily,
   log = M.log,
+  endgame = M.endgame,
   arena = function(args)
     M.arena(args[1])
   end,

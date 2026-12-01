@@ -129,6 +129,29 @@ Practice text is mostly plain prose, with TypeScript and Lua where code matters.
 Progress is saved as JSON in `stdpath("data")/wov/progress.json`
 (`~/.local/share/nvim/wov/progress.json`).
 
+## The endgame
+
+Reach level 30 and beat every boss, and `E` on the map opens the endgame: quests for real
+work, with XP that takes you on to level 60.
+
+- **Expeditions**: habits played in your own editor. Accept one, close the game, and work as
+  usual; it counts in the background (never in game buffers) and pays out when you're done.
+  Open 10 files with the picker instead of the tree, 10 `gd` and `Ctrl-o` round trips, 3 LSP
+  renames, 50 text objects, 30 dot repeats, 50 counted jumps, a macro replayed 5 times, 3
+  substitutions, and 300 moves in a row without an arrow key.
+- **The Forge**: build your own Neovim. Write a keymap, set options, add an autocmd and a user
+  command, write your first plugin module. Each quest shows the code (`y` copies it), and
+  `a` checks that it's really there by asking Neovim. The last one: open a pull request to a
+  plugin you use.
+- **Raids**: long timed edits on whole files (a TypeScript booking desk, a Lua library),
+  using everything from all eleven zones.
+
+Expeditions only count while the plugin is loaded, so load it at startup:
+
+```lua
+return { "mmarinovic/wov.nvim", event = "VeryLazy", opts = {} }
+```
+
 ## Commands
 
 ```
@@ -138,6 +161,7 @@ Progress is saved as JSON in `stdpath("data")/wov/progress.json`
 :WoV daily         the daily quest
 :WoV arena [random]  golf holes, or five random ones
 :WoV log           quest log and achievements
+:WoV endgame       expeditions, the Forge and raids (after every boss)
 :WoV strict        toggle strict mode
 :WoV reset         reset progress (asks first)
 :WoV quit          leave the current game
@@ -145,7 +169,7 @@ Progress is saved as JSON in `stdpath("data")/wov/progress.json`
 ```
 
 On the map: `j`/`k` choose a zone, `⏎` continue, `1`–`5` replay a quest, `b` boss, `s` side
-quest, `d` daily, `a` arena, `L` log, `q` close.
+quest, `d` daily, `a` arena, `L` log, `E` endgame, `q` close.
 
 ## Strict mode
 
