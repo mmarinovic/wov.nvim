@@ -6,6 +6,16 @@ local dialog = require("wov.ui.dialog")
 local hl = require("wov.hl")
 local progress = require("wov.progress")
 local util = require("wov.util")
+
+--- Cut `s` to `w` cells, at a space where possible, with … when cut.
+local function fit(s, w)
+  if util.width(s) <= w then
+    return s
+  end
+  local cut = vim.fn.strcharpart(s, 0, w - 1)
+  cut = cut:match("^(.*%S)%s") or cut
+  return cut .. "…"
+end
 local world = require("wov.world")
 local xp = require("wov.xp")
 
@@ -87,7 +97,7 @@ local function build(pad)
       { string.format("%2d  ", z.num), "WovMuted" },
       { util.pad(z.name, 22), unlocked and (sel and "WovTitle" or "WovZone") or "WovLocked" },
       { util.pad(unlocked and string.format("★ %d/%d", got, max) or "", 12), "WovStar" },
-      { util.pad(unlocked and z.skills or "", 22), "WovMuted" },
+      { util.pad(unlocked and fit(z.skills, 21) or "", 22), "WovMuted" },
       { status, sgroup },
     })
   end

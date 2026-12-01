@@ -1,8 +1,8 @@
--- Zone 10: Macro Citadel. qa ... q, @a, @@, 5@a, <C-v> block insert and
+-- Zone 11: Macro Citadel. qa ... q, @a, @@, 5@a, <C-v> block insert and
 -- append, V > / <.
 --
 -- Pars are worked out by hand against every key taught in zones 1-10. The
--- usual rivals are `.` passes and `:%s` from zone 8; where a rival ties the
+-- usual rivals are `.` passes and `:%s` from zone 9; where a rival ties the
 -- macro, the note says so.
 
 local D = require("wov.dsl")

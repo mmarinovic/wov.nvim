@@ -1,4 +1,4 @@
--- Zone 7: Leaping Peaks. gg G 42G, relative counts (5j 12k), { } %, H M L,
+-- Zone 8: Leaping Peaks. gg G 42G, relative counts (5j 12k), { } %, H M L,
 -- <C-d> <C-u>. Every challenge runs on a long text (125-228 lines) from
 -- peaks_text.lua, so walking line by line is not an option.
 --

@@ -84,8 +84,8 @@ M.list = {
   { id = "halfway", name = "Halfway There", desc = "Defeat five bosses.", check = function()
     return bosses_beaten() >= 5
   end },
-  { id = "world_tour", name = "World Tour", desc = "Defeat all ten bosses.", check = function()
-    return bosses_beaten() >= 10
+  { id = "world_tour", name = "World Tour", desc = "Defeat every zone's boss.", check = function()
+    return bosses_beaten() >= #require("wov.content").order
   end },
   { id = "apprentice", name = "Apprentice", desc = "Reach level 10.", check = function()
     return xp.level(progress.get().xp) >= 10

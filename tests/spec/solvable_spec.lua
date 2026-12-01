@@ -88,6 +88,15 @@ T.describe("side quests", function()
   end
 end)
 
+T.it("forbid_normal blocks operators in normal mode but not in Visual mode", function()
+  local ch = vim.deepcopy(content.by_id("market.q2.02").challenge)
+  ch.solution = "dj"
+  local res = T.play_solution(ch, {})
+  T.ok(not res.ok, "dj should be blocked in the Glass Gallery")
+  ch.solution = "Vjd"
+  T.ok(T.play_solution(ch, {}).ok, "Vjd should work")
+end)
+
 T.describe("fresh quests", function()
   -- Quests that lay out new challenges on every visit: replay several visits.
   for _, z in ipairs(content.zones()) do

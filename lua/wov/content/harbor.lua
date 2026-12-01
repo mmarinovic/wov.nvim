@@ -1,4 +1,4 @@
--- Zone 8: Searchlight Harbor. / ? n N * #, :s/old/new/, :%s/old/new/g and
+-- Zone 9: Searchlight Harbor. / ? n N * #, :s/old/new/, :%s/old/new/g and
 -- :%s/old/new/gc.
 --
 -- Move pars come from the solver with search "composites" added to the

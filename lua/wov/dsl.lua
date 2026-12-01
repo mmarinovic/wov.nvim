@@ -63,6 +63,7 @@ end
 ---@field hint? string
 ---@field goal? string
 ---@field forbid? string[]
+---@field forbid_normal? string[] keys blocked in normal mode only
 ---@field time_limit? number
 ---@field time? number seconds for the "fast" star
 
@@ -91,6 +92,7 @@ function M.move(spec)
     hint = spec.hint,
     goal = spec.goal,
     forbid = spec.forbid,
+    forbid_normal = spec.forbid_normal,
     time_limit = spec.time_limit,
     time = spec.time,
   }
@@ -113,6 +115,7 @@ function M.edit(spec)
     hint = spec.hint,
     goal = spec.goal,
     forbid = spec.forbid,
+    forbid_normal = spec.forbid_normal,
     time_limit = spec.time_limit,
     time = spec.time,
   }

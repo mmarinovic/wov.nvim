@@ -1,7 +1,7 @@
--- Zone 9: Dot Foundry. `.` repeats the last change; counts multiply operators.
+-- Zone 10: Dot Foundry. `.` repeats the last change; counts multiply operators.
 --
 -- Pars are worked out by hand against every key taught in zones 1-9 (and the
--- obvious `:s` alternatives from zone 8); notes sit next to the tricky ones.
+-- obvious `:s` alternatives from zone 9); notes sit next to the tricky ones.
 
 local D = require("wov.dsl")
 local gen = require("wov.gen")

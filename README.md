@@ -6,13 +6,13 @@
 
 **Learn Vim as a small RPG, without leaving Neovim.**
 
-Walk through ten zones, talk to quest givers, light lanterns with `h j k l`, beat bosses,<br>
+Walk through eleven zones, talk to quest givers, light lanterns with `h j k l`, beat bosses,<br>
 earn XP and stars, and keep sharp with daily drills and keystroke golf.
 
 ![Neovim 0.10+](https://img.shields.io/badge/Neovim-0.10%2B-57A143?logo=neovim&logoColor=white)
 ![Lua](https://img.shields.io/badge/Made%20with-Lua-2C2D72?logo=lua&logoColor=white)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-e0af68)
-![Challenges](https://img.shields.io/badge/challenges-289%20%2B%20endless-7aa2f7)
+![Challenges](https://img.shields.io/badge/challenges-320%20%2B%20endless-7aa2f7)
 
 </div>
 
@@ -27,7 +27,7 @@ practice into a game with honest scoring: every challenge has a **par** (the few
 can do it, worked out by a solver), and your keys are counted live. Beat par, beat the clock,
 earn three stars.
 
-- **10 zones, 289 challenges**, from `h j k l` to macros, each zone with a quest giver and a boss
+- **11 zones, 320 challenges**, from `h j k l` to macros, each zone with a quest giver and a boss
 - **Real text**: pages of TypeScript, Lua and prose, not toy grids
 - **Fair par**: every challenge is replayed in the test suite to prove its par is reachable
 - **Endless side quests**, freshly generated, plus a daily quest built from your weak spots
@@ -59,7 +59,7 @@ return { "mmarinovic/wov.nvim", event = "VeryLazy", opts = { strict = true } }
 previous zone's boss.
 
 <p align="center">
-  <img src="assets/map.png" width="700" alt="The world map: level and XP bar, ten zones with stars and status, details of the selected zone and its quest trail">
+  <img src="assets/map.png" width="700" alt="The world map: level and XP bar, the zones with stars and status, details of the selected zone and its quest trail">
 </p>
 
 Press `⏎` to talk to the zone's quest giver. One window tells you what's going on, your
@@ -90,10 +90,11 @@ hint if you were far over par. `⏎` next, `r` retry, `q` back to the map.
 | 4 | Insertia | `i a I A o O`, `<Esc>`, insert-mode `Ctrl-w` / `Ctrl-u` |
 | 5 | Typo Marshes | `x r`, `dw dd D`, `cw cc C`, `u` / `Ctrl-r` |
 | 6 | Bracket Caverns | text objects: `ciw ci" ci( ci{ ci[ dap da( yi"`, `vi{` |
-| 7 | Leaping Peaks | `gg G 42G`, `5j 12k`, `%`, `{ }`, `Ctrl-d/u`, `H M L` |
-| 8 | Searchlight Harbor | `/ ? n N * #`, `:s`, `:%s/old/new/gc` |
-| 9 | Dot Foundry | `.`, counts on operators (`3dw`, `2cc`) |
-| 10 | Macro Citadel | `qa … q`, `@a @@ 5@a`, `Ctrl-v` block insert, `V >` |
+| 7 | Mirror Market | copy and paste `yy yiw p P`, move lines with `dd p`, Visual `v V`, `viwP` |
+| 8 | Leaping Peaks | `gg G 42G`, `5j 12k`, `%`, `{ }`, `Ctrl-d/u`, `H M L` |
+| 9 | Searchlight Harbor | `/ ? n N * #`, `:s`, `:%s/old/new/gc` |
+| 10 | Dot Foundry | `.`, counts on operators (`3dw`, `2cc`) |
+| 11 | Macro Citadel | `qa … q`, `@a @@ 5@a`, `Ctrl-v` block insert, `V >` |
 | ∞ | The Arena | everything: golf holes, fewest keys wins |
 
 Each zone has five quests and a boss:

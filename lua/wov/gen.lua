@@ -74,6 +74,7 @@ function M.move(spec)
     hint = spec.hint,
     goal = spec.goal,
     forbid = spec.forbid,
+    forbid_normal = spec.forbid_normal,
     time_limit = spec.time_limit,
   }
   local total, segs = solver.solve(ch, solver.expand(spec.motions, spec.counts))
@@ -100,6 +101,7 @@ function M.edit(spec)
     hint = spec.hint,
     goal = spec.goal,
     forbid = spec.forbid,
+    forbid_normal = spec.forbid_normal,
     time_limit = spec.time_limit,
   }
 end

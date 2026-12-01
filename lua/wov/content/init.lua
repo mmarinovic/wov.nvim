@@ -3,7 +3,7 @@
 local M = {}
 
 M.order = {
-  "meadows", "wordwood", "findfar", "insertia", "typo", "brackets", "peaks", "harbor", "foundry", "citadel",
+  "meadows", "wordwood", "findfar", "insertia", "typo", "brackets", "market", "peaks", "harbor", "foundry", "citadel",
 }
 
 -- Zones not built yet, shown on the map as "coming soon".
@@ -12,10 +12,11 @@ M.planned = {
   { num = 4, name = "Insertia" },
   { num = 5, name = "Typo Marshes" },
   { num = 6, name = "Bracket Caverns" },
-  { num = 7, name = "Leaping Peaks" },
-  { num = 8, name = "Searchlight Harbor" },
-  { num = 9, name = "Dot Foundry" },
-  { num = 10, name = "Macro Citadel" },
+  { num = 7, name = "Mirror Market" },
+  { num = 8, name = "Leaping Peaks" },
+  { num = 9, name = "Searchlight Harbor" },
+  { num = 10, name = "Dot Foundry" },
+  { num = 11, name = "Macro Citadel" },
 }
 
 local cache = {}

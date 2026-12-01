@@ -87,6 +87,14 @@ function Game:mount(win)
     end, { buffer = self.buf, nowait = true })
   end
 
+  -- Keys blocked in normal mode only: the visual-mode quests block d, c, y
+  -- and friends so you select first, while v...d still works.
+  for _, lhs in ipairs(ch.forbid_normal or {}) do
+    vim.keymap.set("n", lhs, function()
+      self:flash((self.ctx.forbid_notes or {})[lhs] or (lhs .. " is blocked here: select with v or V first"))
+    end, { buffer = self.buf, nowait = true })
+  end
+
   if ch.kind == "edit" then
     self.tbuf = buffer.create(ch.target, ch.ft, { modifiable = false })
     vim.api.nvim_set_current_win(win)
