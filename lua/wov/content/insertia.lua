@@ -10,10 +10,9 @@
 local D = require("wov.dsl")
 local gen = require("wov.gen")
 local prose = require("wov.content.prose")
+local util = require("wov.util")
 
-local function e(id, ft, text, want, solution, par, hint)
-  return D.edit({ id = id, ft = ft, text = text, want = want, solution = solution, par = par, hint = hint })
-end
+local e = D.e
 
 local Q1 = {
   e("insertia.q1.01", "text", [[
@@ -198,9 +197,8 @@ local function serve(guest)
 end]], "9Wiguest.<Esc>", 10, "W crosses lines too: order is nine WORDs away. (2$b works, one key more.)"),
 }
 
-local zone_forbid = {
-  "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>", "<Insert>", "<Del>",
-  "<S-Left>", "<S-Right>", "<C-Left>", "<C-Right>",
+local zone_forbid = util.concat(D.NAV, {
+  "<Insert>", "<Del>", "<S-Left>", "<S-Right>", "<C-Left>", "<C-Right>",
   -- insert-mode helpers that type or copy text
   "<C-a>", "<C-r>", "<C-o>", "<C-y>", "<C-e>", "<C-t>", "<C-d>", "<C-n>", "<C-p>", "<C-x>", "<C-k>", "<C-v>",
   -- normal-mode editing taught later
@@ -208,7 +206,7 @@ local zone_forbid = {
   "gi", "gI", "gJ", "gu", "gU", "g~", "v", "V", ">", "=", "q", "@",
   -- motions taught later
   "+", "-", "_", "|", "(", ")", "{", "}", "%", "/", "?", "n", "N", "*", "#", "G", "gg", "H", "M", "L",
-}
+})
 
 local boss = D.edit({
   id = "insertia.boss",
@@ -357,7 +355,7 @@ local function side(rand)
       return nil
     end
     local new = gen.pick(rand, NEW_WORDS)
-    if new:sub(1, 1) == old:sub(1, 1):lower() or new:sub(-1) == old:sub(-1) then
+    if not gen.differ_ends(new, old) then
       return nil
     end
     return gen.edit({

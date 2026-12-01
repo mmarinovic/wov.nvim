@@ -7,11 +7,7 @@ local D = require("wov.dsl")
 local gen = require("wov.gen")
 local prose = require("wov.content.prose")
 
-local function e(id, ft, text, want, solution, par, hint)
-  return D.edit({ id = id, ft = ft, text = text, want = want, solution = solution, par = par, hint = hint })
-end
-
-local ARROWS = { "<Left>", "<Right>", "<Up>", "<Down>" }
+local e = D.e
 
 -- Side quest material -------------------------------------------------------
 
@@ -153,7 +149,7 @@ return {
   learn = "Repeat your last change with . and multiply operators with counts like 3dw and 2cc.",
   skills = ".  3dw d3w 2cc  n.",
   goal = "Make your text match the target",
-  forbid = ARROWS,
+  forbid = D.ARROWS,
   giver = {
     name = "Forgemother Brask",
     portrait = {

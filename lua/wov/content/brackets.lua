@@ -7,24 +7,10 @@
 
 local D = require("wov.dsl")
 local gen = require("wov.gen")
-local util = require("wov.util")
 local prose = require("wov.content.prose")
+local util = require("wov.util")
 
-local function e(id, ft, text, want, solution, hint)
-  return D.edit({
-    id = id,
-    ft = ft,
-    text = text,
-    want = want,
-    solution = solution,
-    par = util.count_keys(solution),
-    hint = hint,
-  })
-end
-
-local zone_forbid = {
-  "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>", "<Del>",
-}
+local e = D.e
 
 local BOSS = {
   "ci(depth: number<Esc>", "FT", "cwLantern<Esc>", "j", "ci[\"east\", \"west\"<Esc>", "j",
@@ -49,7 +35,7 @@ local NUMS = { "12", "7", "42", "3", "99" }
 local function differing(rand, list)
   while true do
     local a, b = gen.pick(rand, list), gen.pick(rand, list)
-    if a:sub(1, 1) ~= b:sub(1, 1) and a:sub(-1) ~= b:sub(-1) then
+    if gen.differ_ends(a, b) then
       return a, b
     end
   end
@@ -101,17 +87,12 @@ local side_makers = {
   -- ciw on prose, cursor in the middle of a long word
   function(rand, id)
     local s = gen.pick(rand, prose.sentences)
-    local cands = {}
-    for st, w in s:gmatch("()(%a+)") do
-      if #w >= 5 then
-        cands[#cands + 1] = { col = st - 1, word = w }
-      end
-    end
+    local cands = vim.tbl_filter(function(w) return #w.word >= 5 end, gen.words(s))
     local w = gen.pick(rand, cands)
     local new
     repeat
       new = gen.pick(rand, { "bats", "gloom", "rubble", "echo", "drip", "silence", "moles" })
-    until new:sub(1, 1) ~= w.word:sub(1, 1) and new:sub(-1) ~= w.word:sub(-1)
+    until gen.differ_ends(new, w.word)
     local want = s:sub(1, w.col) .. new .. s:sub(w.col + #w.word + 1)
     return gen.edit({
       id = id,
@@ -158,7 +139,7 @@ return {
   learn = "Text objects: ciw ci\" ci( ci{ ci[ change what's inside, dap and da( delete whole things, yi\" and vi{ grab them, p puts.",
   skills = "ciw ci\" ci( ci{ ci[  dap da(  yi\" vi{ p",
   goal = "Make your text match the target",
-  forbid = zone_forbid,
+  forbid = D.NAV_DEL,
   giver = {
     name = "Quilla Bracewell",
     portrait = {
@@ -369,7 +350,6 @@ function lightLantern(depth: number) {
 }
 ]=],
       solution = BOSS,
-      par = util.count_keys(BOSS),
       hint = "One line at a time: ciw, ci(, ci[, ci\", ci{, yi\" then vi\"p, and dap for the TODO.",
     }),
   },

@@ -7,7 +7,6 @@ local M = {}
 
 local function hole(id, name, ft, text, want, solution, hint)
   local ch = D.edit({ id = "arena." .. id, ft = ft, text = text, want = want, solution = solution, hint = hint })
-  ch.par = require("wov.util").count_keys(solution)
   ch.name = name
   return ch
 end

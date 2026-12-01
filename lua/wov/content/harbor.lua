@@ -20,11 +20,11 @@ local util = require("wov.util")
 -- On the Lamp Row, the Twin Beacons and in the Fog Bank (quests 1, 2 and 4)
 -- line jumps and counts are switched off, so the beam is the way to travel.
 -- The Lamp Row also keeps * and # for later.
-local NO_JUMPS = {
+local NO_JUMPS = util.concat({
   "j", "k", "G", "gg", "H", "M", "L", "{", "}", "%", "+", "-", "_", "(", ")", "|",
-  "<C-d>", "<C-u>", "<C-e>", "<C-y>", "1", "2", "3", "4", "5", "6", "7", "8", "9",
-}
-local NO_JUMPS_NO_STAR = vim.list_extend({ "*", "#" }, NO_JUMPS)
+  "<C-d>", "<C-u>", "<C-e>", "<C-y>",
+}, D.DIGITS)
+local NO_JUMPS_NO_STAR = util.concat({ "*", "#" }, NO_JUMPS)
 
 local function m(id, ft, text, solution, par, hint)
   local forbid
@@ -36,18 +36,12 @@ local function m(id, ft, text, solution, par, hint)
   return D.move({ id = id, ft = ft, text = text, solution = solution, par = par, hint = hint, forbid = forbid })
 end
 
-local function e(id, ft, text, want, solution, par, hint)
-  return D.edit({ id = id, ft = ft, text = text, want = want, solution = solution, par = par, hint = hint })
-end
+local e = D.e
 
 local OLD = {
   "h", "j", "k", "l", "w", "b", "e", "W", "B", "E", "ge", "0", "^", "$",
   "gg", "G", "{", "}", "%", "H", "M", "L",
 }
-
-local function with(list, extra)
-  return vim.list_extend(vim.deepcopy(list), extra)
-end
 
 local zone = {
   id = "harbor",
@@ -57,11 +51,8 @@ local zone = {
   learn = "Search with / and ?, repeat with n and N, grab the word under the cursor with * and #, then substitute with :s and :%s, with or without confirmation.",
   skills = "/ ? n N * #  :s :%s///g gc",
   goal = "Find the mark, or make your text match the target",
-  motions = with(OLD, { "*", "#", "*n", "#n" }),
-  forbid = {
-    "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>",
-    "<C-f>", "<C-b>",
-  },
+  motions = util.concat(OLD, { "*", "#", "*n", "#n" }),
+  forbid = util.concat(D.NAV, { "<C-f>", "<C-b>" }),
   giver = {
     name = "Keeper Odalys Venn",
     portrait = {
@@ -572,7 +563,7 @@ do
     if qi == 1 then
       mo = vim.deepcopy(SAME)
     elseif qi == 2 or qi == 4 then
-      mo = with(SAME, { "*", "#", "*n", "#n" })
+      mo = util.concat(SAME, { "*", "#", "*n", "#n" })
     else
       mo = vim.deepcopy(zone.motions)
     end
@@ -597,10 +588,10 @@ local SPECIAL = "[%.%*%[%]~\\/%^%$&]"
 
 -- Side moves are "search only": every other motion is switched off, so the
 -- solver needs nothing but searches and stays fast at runtime.
-local SEARCH_ONLY = vim.list_extend({
+local SEARCH_ONLY = util.concat({
   "h", "l", "w", "b", "e", "W", "B", "E", "ge", "gE", "go", "0", "^", "$",
   "f", "F", "t", "T", ";", ",", "<CR>", "<BS>", "<Space>",
-}, vim.deepcopy(NO_JUMPS))
+}, NO_JUMPS)
 
 --- Searches that can land on target t: /pat<CR> and ?pat<CR> for patterns
 --- of 1..6 characters starting at t, with up to four n; and * # with n.
@@ -651,10 +642,6 @@ local function filler(rand, n, avoid)
     end
   end
   return out
-end
-
-local function differ_at_ends(a, b)
-  return a:sub(1, 1) ~= b:sub(1, 1) and a:sub(-1) ~= b:sub(-1)
 end
 
 local DAYS = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" }
@@ -727,7 +714,7 @@ function zone.side(rand)
     local pair
     repeat
       pair = gen.sample(rand, NAMES, 2)
-    until differ_at_ends(pair[1], pair[2]) and not pair[1]:find(pair[2], 1, true) and not pair[2]:find(pair[1], 1, true)
+    until gen.differ_ends(pair[1], pair[2]) and not pair[1]:find(pair[2], 1, true) and not pair[2]:find(pair[1], 1, true)
     local old, new = pair[1], pair[2]
     local lines = filler(rand, 4, NAMES)
     local tpl = gen.sample(rand, TEMPLATES, rand(3, 4))

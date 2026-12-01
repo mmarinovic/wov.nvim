@@ -6,11 +6,10 @@
 -- Par comes from wov.hjkl, an exact solver that models how j and k clamp to
 -- short lines and remember the wanted column.
 
+local D = require("wov.dsl")
 local hjkl = require("wov.hjkl")
 local pages = require("wov.content.meadows_pages")
 local util = require("wov.util")
-
-local DIGITS = { "1", "2", "3", "4", "5", "6", "7", "8", "9" }
 
 local page_lines = {}
 local function lines_of(name)
@@ -90,7 +89,7 @@ local function field(id, page, opts, rand)
         par = par,
         mark = "highlight",
         scrolloff = 6,
-        forbid = not opts.counts and DIGITS or nil,
+        forbid = not opts.counts and D.DIGITS or nil,
         hint = opts.hint,
         time_limit = opts.time_limit,
       }
@@ -104,9 +103,9 @@ local PAGES_PER_QUEST = 3
 local BOSS = { targets = 8, rows = { 4, 25 }, cols = 40, min_dist = 6, counts = true, time_limit = 60,
   hint = "Read the relative number, type it, then j or k." }
 
---- A quest generator: three different pages from `pool`, lanterns placed by
---- `rand`. Ids stay the same (meadows.q1.01 ...) so stars stick to the slot.
-local function quest(prefix, pool, opts)
+--- Attach a quest generator: three different pages from `pool`, lanterns placed
+--- by `rand`. Ids stay the same (meadows.q1.01 ...) so stars stick to the slot.
+local function quest(prefix, pool, opts, spec)
   local function make(rand)
     local left = vim.deepcopy(pool)
     local out = {}
@@ -116,7 +115,9 @@ local function quest(prefix, pool, opts)
     end
     return out
   end
-  return make(util.rng(util.seed_of(prefix))), make
+  spec.challenges = make(util.rng(util.seed_of(prefix)))
+  spec.fresh = make
+  return spec
 end
 return {
   id = "meadows",
@@ -140,12 +141,11 @@ return {
   goal = "Walk onto the glowing letter. The ◇ marks show where to go next.",
   glyph = "◆",
   glyph_next = "◇",
-  forbid = {
-    "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>",
+  forbid = util.concat(D.NAV, {
     "w", "b", "e", "W", "B", "E", "0", "^", "$", "G", "gg", "H", "M", "L",
     "f", "F", "t", "T", "{", "}", "+", "-", "_", "|", "<CR>", "<BS>", "/", "?", "n", "N",
     "i", "a", "I", "A", "o", "O",
-  },
+  }),
   -- Friendlier words than "not allowed" for keys a beginner presses by habit.
   forbid_notes = {
     i = "i starts typing (insert mode). Here you walk: stay in normal mode and use h j k l.",
@@ -156,66 +156,54 @@ return {
     O = "O opens a new line to type on. Here you walk with h j k l.",
   },
   quests = {
-    (function()
-      local challenges, fresh = quest("meadows.q1", ALL, {
-        targets = { 3, 5 }, rows = { 1, 5 }, cols = 8, min_dist = 3, gentle = true,
-        hint = "j has a tail hanging down: down. k reaches up: up." })
-      return {
-        name = "The Forest Edge",
-        talk = {
-          "Arrow keys won't help you in this forest. Rest your right hand on j k l ; (feel the bump on j) and walk with four keys: h left, j down, k up, l right.",
-          "We foresters keep our records as code, and lanterns hang all over the pages. Walk onto each glowing letter. If letters start appearing instead, you're typing: press Esc and you're walking again.",
-        },
-        teach = {
-          keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" } },
-          hands = "Index finger on j, middle on k, ring on l. Index reaches left for h. j has a tail hanging down; k reaches up.",
-          job = "Light every lantern on 3 pages of code, in order. 3 to 5 lanterns per page, new spots every visit.",
-        },
-        challenges = challenges,
-        fresh = fresh,
-      }
-    end)(),
-    (function()
-      local challenges, fresh = quest("meadows.q2", ALL, {
-        targets = { 3, 5 }, rows = { 6, 24 }, cols = 20, min_dist = 8, counts = true,
-        hint = "Read the relative number on the left, type it, then j or k." })
-      return {
-        name = "The Counting Stones",
-        counts = true,
-        talk = {
-          "The Counting Stones are far apart. Pressing j nine times? Your fingers will file a complaint.",
-          "Type a number first: 9j walks nine rows in two keys. The numbers down the left side tell you how far each line is.",
-        },
-        teach = {
-          keys = { { "7j", "7 ↓" }, { "4k", "4 ↑" }, { "12l", "12 →" } },
-          hands = "Reach up to the number row with the nearest finger, then straight back home.",
-          job = "Light the lanterns on 3 pages. They're far apart, so use counts for the long walks.",
-        },
-        challenges = challenges,
-        fresh = fresh,
-      }
-    end)(),
-    (function()
-      local challenges, fresh = quest("meadows.q3", ALL, {
-        targets = { 4, 7 }, rows = { 1, 25 }, cols = 40, min_dist = 6, counts = true,
-        time_limit = 45, hint = "Plan the whole route first, then go." })
-      return {
-        name = "Lantern Night",
-        kind = "practice",
-        optional = true,
-        counts = true,
-        talk = {
-          "Night falls and every lantern in the forest needs lighting before the clock runs out. Short hops with single keys, long walks with counts, and no wasted steps.",
-        },
-        teach = {
-          keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" }, { "12j", "count" } },
-          hands = "Count with your eyes before your fingers move.",
-          job = "4 to 7 lanterns per page, 3 pages, 45 seconds each. Different every night: come back any time.",
-        },
-        challenges = challenges,
-        fresh = fresh,
-      }
-    end)(),
+    quest("meadows.q1", ALL, {
+      targets = { 3, 5 }, rows = { 1, 5 }, cols = 8, min_dist = 3, gentle = true,
+      hint = "j has a tail hanging down: down. k reaches up: up.",
+    }, {
+      name = "The Forest Edge",
+      talk = {
+        "Arrow keys won't help you in this forest. Rest your right hand on j k l ; (feel the bump on j) and walk with four keys: h left, j down, k up, l right.",
+        "We foresters keep our records as code, and lanterns hang all over the pages. Walk onto each glowing letter. If letters start appearing instead, you're typing: press Esc and you're walking again.",
+      },
+      teach = {
+        keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" } },
+        hands = "Index finger on j, middle on k, ring on l. Index reaches left for h. j has a tail hanging down; k reaches up.",
+        job = "Light every lantern on 3 pages of code, in order. 3 to 5 lanterns per page, new spots every visit.",
+      },
+    }),
+    quest("meadows.q2", ALL, {
+      targets = { 3, 5 }, rows = { 6, 24 }, cols = 20, min_dist = 8, counts = true,
+      hint = "Read the relative number on the left, type it, then j or k.",
+    }, {
+      name = "The Counting Stones",
+      counts = true,
+      talk = {
+        "The Counting Stones are far apart. Pressing j nine times? Your fingers will file a complaint.",
+        "Type a number first: 9j walks nine rows in two keys. The numbers down the left side tell you how far each line is.",
+      },
+      teach = {
+        keys = { { "7j", "7 ↓" }, { "4k", "4 ↑" }, { "12l", "12 →" } },
+        hands = "Reach up to the number row with the nearest finger, then straight back home.",
+        job = "Light the lanterns on 3 pages. They're far apart, so use counts for the long walks.",
+      },
+    }),
+    quest("meadows.q3", ALL, {
+      targets = { 4, 7 }, rows = { 1, 25 }, cols = 40, min_dist = 6, counts = true,
+      time_limit = 45, hint = "Plan the whole route first, then go.",
+    }, {
+      name = "Lantern Night",
+      kind = "practice",
+      optional = true,
+      counts = true,
+      talk = {
+        "Night falls and every lantern in the forest needs lighting before the clock runs out. Short hops with single keys, long walks with counts, and no wasted steps.",
+      },
+      teach = {
+        keys = { { "h", "←" }, { "j", "↓" }, { "k", "↑" }, { "l", "→" }, { "12j", "count" } },
+        hands = "Count with your eyes before your fingers move.",
+        job = "4 to 7 lanterns per page, 3 pages, 45 seconds each. Different every night: come back any time.",
+      },
+    }),
   },
   side_talk = "Back for more walking? The forest grew new clearings overnight. It does that.",
   side_teach = {

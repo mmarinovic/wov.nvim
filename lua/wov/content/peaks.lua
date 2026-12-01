@@ -7,6 +7,7 @@
 -- pars on purpose: they depend on the window height, so those keys get their
 -- own challenges with `target_motion` and a hand-set par.
 
+local D = require("wov.dsl")
 local T = require("wov.content.peaks_text")
 local gen = require("wov.gen")
 local prose = require("wov.content.prose")
@@ -59,17 +60,7 @@ local function dyn(id, ft, lines, cursor, topline, motion, hint)
 end
 
 local function ed(id, ft, lines, cursor, want, solution, par, hint)
-  return {
-    id = id,
-    kind = "edit",
-    ft = ft,
-    start = lines,
-    cursor = cursor,
-    target = want,
-    solution = solution,
-    par = par,
-    hint = hint,
-  }
+  return gen.edit({ id = id, ft = ft, lines = lines, cursor = cursor, want = want, solution = solution, par = par, hint = hint })
 end
 
 --- Copy of `lines` with `fn(copy)` applied.
@@ -82,14 +73,6 @@ end
 local LINES = { "j", "k", "gg", "G" }
 local STRUCT = { "j", "k", "gg", "G", "{", "}", "%" }
 local OLD = { "h", "l", "w", "b", "e", "W", "B", "E", "ge", "0", "^", "$" }
-
-local function keys(...)
-  local out = {}
-  for _, l in ipairs({ ... }) do
-    vim.list_extend(out, l)
-  end
-  return out
-end
 
 -- Positions used below.
 local ts_list = find(TS, "list.reduce", 3) -- the line summit.ts:2 complains about
@@ -124,12 +107,11 @@ local zone = {
   learn = "Jump through long files: to a line number (42G), by relative counts (12k), by paragraph and bracket ({ } %), and by screen (H M L, Ctrl-d, Ctrl-u).",
   skills = "gg G 42G 5j  { } %  H M L ^d ^u",
   goal = "Reach the marked spot fast",
-  motions = keys(OLD, STRUCT),
-  forbid = {
-    "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>",
+  motions = util.concat(OLD, STRUCT),
+  forbid = util.concat(D.NAV, {
     "<S-Up>", "<S-Down>", "<C-f>", "<C-b>", "<C-e>", "<C-y>",
     "/", "?", "n", "N", "*", "#",
-  },
+  }),
   giver = {
     name = "Brannoc Ropewright",
     portrait = {
@@ -143,7 +125,7 @@ local zone = {
   quests = {
     {
       name = "The Switchback Stairs",
-      motions = keys(OLD, LINES),
+      motions = util.concat(OLD, LINES),
       counts = true,
       talk = {
         "Up here we count lines, not steps. The numbers on the left are your trail markers.",
@@ -170,7 +152,7 @@ local zone = {
     },
     {
       name = "Bracket Ridge",
-      motions = keys(OLD, STRUCT),
+      motions = util.concat(OLD, STRUCT),
       counts = true,
       talk = {
         "Text has shape. Paragraphs are separated by blank lines, and } and { jump between them.",
@@ -219,7 +201,7 @@ local zone = {
       name = "The Scree Field",
       kind = "practice",
       optional = true,
-      motions = keys(OLD, STRUCT),
+      motions = util.concat(OLD, STRUCT),
       counts = true,
       talk = {
         "Loose stones and a Lua file. Same jumps, new slope.",
@@ -244,7 +226,7 @@ local zone = {
       name = "Rope and Hammer Camp",
       kind = "mixed",
       optional = true,
-      motions = keys(OLD, STRUCT),
+      motions = util.concat(OLD, STRUCT),
       counts = true,
       talk = {
         "At camp we fix gear. Jump to the problem, then use what you learned below: f, r, ci\", dap.",
@@ -282,7 +264,7 @@ local zone = {
       job = "Hit all 6 marks in 90 seconds.",
     },
     counts = true,
-    motions = keys(OLD, STRUCT),
+    motions = util.concat(OLD, STRUCT),
     challenge = mv("peaks.boss", "typescript", TS, { 2, 0 },
       { ts_list, ts_boot_if_end, ts_stove, { ts_stove[1] + 10, 0 }, { 4, 0 }, { #TS, 0 } },
       { "78Gfl", "6k", "5}w", "%", "4G", "G" }, 14,
@@ -335,21 +317,18 @@ local function side_ts(rand, count)
   return lines
 end
 
---- Rows whose line starts with a non-blank (targets at col 0 stay simple).
-
 ---------------------------------------------------------------------------
 -- Side quests: drills on freshly generated text. Each drill switches off
 -- every motion except the ones it trains, so the par is known by
 -- construction (no solver at runtime).
 ---------------------------------------------------------------------------
 
-local DIGITS = { "1", "2", "3", "4", "5", "6", "7", "8", "9" }
-local ALL_MOTIONS = vim.list_extend({
+local ALL_MOTIONS = util.concat({
   "h", "j", "k", "l", "w", "b", "e", "W", "B", "E", "ge", "gE", "go", "0", "^", "$",
   "f", "F", "t", "T", ";", ",", "G", "gg", "{", "}", "%", "H", "M", "L",
   "<C-d>", "<C-u>", "<C-e>", "<C-y>", "<C-f>", "<C-b>", "<C-o>", "<C-i>", "`", "'",
   "+", "-", "_", "(", ")", "[", "]", "|", "<CR>", "<BS>", "<Space>",
-}, vim.deepcopy(DIGITS))
+}, D.DIGITS)
 
 --- Forbid every motion except `allowed`.
 local function only(allowed)
@@ -368,26 +347,11 @@ end
 
 --- Cost of a counted motion repeated n times: "n" .. key, or key alone.
 local function counted_key(n, key)
-  if n == 1 then
-    return key
-  end
-  return n .. key
+  return n == 1 and key or (n .. key)
 end
 
 local function drill(id, ft, lines, cursor, targets, solution, allowed, hint)
-  local segs = type(solution) == "table" and solution or { solution }
-  return {
-    id = id,
-    kind = "move",
-    ft = ft,
-    start = lines,
-    cursor = cursor,
-    target = #targets == 1 and targets[1] or targets,
-    solution = #segs == 1 and segs[1] or segs,
-    par = util.count_keys(segs),
-    hint = hint,
-    forbid = only(allowed),
-  }
+  return mv(id, ft, lines, cursor, targets, solution, util.count_keys(solution), hint, { forbid = only(allowed) })
 end
 
 function zone.side(rand)
@@ -402,7 +366,7 @@ function zone.side(rand)
       from = rand(1, #lines)
     end
     list[#list + 1] = drill("peaks.side.1", "text", lines, { from, 0 }, { { r, 0 } }, r .. "G",
-      vim.list_extend({ "G", "gg" }, vim.deepcopy(DIGITS)), "Only line numbers work here. The mark is on line " .. r .. ": " .. r .. "G.")
+      util.concat({ "G", "gg" }, D.DIGITS), "Only line numbers work here. The mark is on line " .. r .. ": " .. r .. "G.")
   end
 
   -- 2. Relative jumps only: digits, j, k.
@@ -412,7 +376,7 @@ function zone.side(rand)
     local d = rand(3, 11) * (rand(0, 1) == 0 and 1 or -1)
     local key = d > 0 and "j" or "k"
     list[#list + 1] = drill("peaks.side.2", "text", lines, { from, 0 }, { { from + d, 0 } }, counted_key(math.abs(d), key),
-      vim.list_extend({ "j", "k" }, vim.deepcopy(DIGITS)), "Only j and k, with a count. Read the relative number.")
+      util.concat({ "j", "k" }, D.DIGITS), "Only j and k, with a count. Read the relative number.")
   end
 
   -- 3. Paragraphs only: digits, { and }.
@@ -426,7 +390,7 @@ function zone.side(rand)
     end
     local k = rand(2, math.min(7, #blanks))
     list[#list + 1] = drill("peaks.side.3", "text", lines, { 1, 0 }, { { blanks[k], 0 } }, counted_key(k, "}"),
-      vim.list_extend({ "{", "}" }, vim.deepcopy(DIGITS)), "Only paragraph jumps. Count the blank lines: " .. k .. "}.")
+      util.concat({ "{", "}" }, D.DIGITS), "Only paragraph jumps. Count the blank lines: " .. k .. "}.")
   end
 
   -- 4. Brackets only: $ onto the {, then % there and back.

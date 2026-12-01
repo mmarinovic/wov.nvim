@@ -6,6 +6,7 @@
 local D = require("wov.dsl")
 local gen = require("wov.gen")
 local prose = require("wov.content.prose")
+local util = require("wov.util")
 
 local ok, PAR = pcall(require, "wov.content.wordwood_par")
 if not ok then
@@ -51,10 +52,9 @@ return {
       '  ‾"‾‾"‾  ',
     },
   },
-  forbid = {
-    "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>",
-    "0", "^", "$", "f", "F", "t", "T", ";", ",", "/", "?", "<BS>", "<Space>",
-  },
+  forbid = util.concat(D.ARROWS, {
+    "<Home>", "<End>", "0", "^", "$", "f", "F", "t", "T", ";", ",", "/", "?", "<BS>", "<Space>",
+  }),
   quests = {
     {
       name = "Sapling Path",

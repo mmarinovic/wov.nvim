@@ -9,28 +9,12 @@
 
 local D = require("wov.dsl")
 local gen = require("wov.gen")
-local util = require("wov.util")
 local prose = require("wov.content.prose")
+local util = require("wov.util")
 
-local function e(id, ft, text, want, solution, hint, extra)
-  local spec = {
-    id = id,
-    ft = ft,
-    text = text,
-    want = want,
-    solution = solution,
-    par = util.count_keys(solution),
-    hint = hint,
-  }
-  for k, v in pairs(extra or {}) do
-    spec[k] = v
-  end
-  return D.edit(spec)
-end
+local e = D.e
 
-local zone_forbid = {
-  "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>", "<Del>", ":",
-}
+local zone_forbid = util.concat(D.NAV_DEL, { ":" })
 
 -- Visual quest: operators and typing are blocked in normal mode, so you
 -- select with v or V first. In Visual mode they all work.
@@ -353,7 +337,6 @@ end
 
 return M]=],
       solution = BOSS,
-      par = util.count_keys(BOSS),
       hint = "yyjp for the clerk, >> the body, yap } p to copy the function, cw to rename, dap the TODO.",
     }),
   },

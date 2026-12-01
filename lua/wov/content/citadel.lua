@@ -8,11 +8,7 @@
 local D = require("wov.dsl")
 local gen = require("wov.gen")
 
-local function e(id, ft, text, want, solution, par, hint)
-  return D.edit({ id = id, ft = ft, text = text, want = want, solution = solution, par = par, hint = hint })
-end
-
-local ARROWS = { "<Left>", "<Right>", "<Up>", "<Down>" }
+local e = D.e
 
 -- The CSV-to-object macro used in quest 2, the boss and side quests.
 local OBJ_MACRO = 'qaI  { name: "<Esc>f,r"a, qty: <Esc>A },<Esc>jq'
@@ -150,7 +146,7 @@ return {
   learn = "Record keystrokes with qa ... q and replay them with @a, @@ and 5@a; edit columns with <C-v> and indent with V > and <.",
   skills = "qa q @a @@ 5@a  <C-v>I $A  V > <",
   goal = "Make your text match the target",
-  forbid = ARROWS,
+  forbid = D.ARROWS,
   giver = {
     name = "Recordkeeper Olwen",
     portrait = {

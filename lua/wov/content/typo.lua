@@ -5,42 +5,24 @@
 
 local D = require("wov.dsl")
 local gen = require("wov.gen")
-local util = require("wov.util")
 local prose = require("wov.content.prose")
+local solver = require("wov.solver")
+local util = require("wov.util")
 
-local function e(id, ft, text, want, solution, hint)
-  return D.edit({
-    id = id,
-    ft = ft,
-    text = text,
-    want = want,
-    solution = solution,
-    par = util.count_keys(solution),
-    hint = hint,
-  })
-end
+local e = D.e
 
 local BOSS = { "9e", "x", "9w", "dw", "2w", "cwbad<Esc>", "9eh", "x", "j", "dd", "jw", "dw", "jtM", "D" }
-
-local zone_forbid = {
-  "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>", "<Del>",
-}
 
 ---------------------------------------------------------------------------
 -- Side quests: one fresh typo per challenge, motion from the solver.
 ---------------------------------------------------------------------------
 
-local BASE = { "h", "l", "j", "k", "w", "b", "e", "0", "^", "$" }
+local BASE = { "0", "^", "$" }
 local COUNTED = { "h", "l", "j", "k", "w", "b", "e" }
 
 --- Motions worth trying to land on `col` of `line`.
 local function motions_to(line, col)
-  local out = vim.deepcopy(BASE)
-  for _, m in ipairs(COUNTED) do
-    for n = 2, 9 do
-      out[#out + 1] = n .. m
-    end
-  end
+  local out = util.concat(BASE, solver.expand(COUNTED, true, 9))
   local function add(op, ch)
     if ch and ch ~= "" and ch ~= "<" and ch ~= " " then
       out[#out + 1] = op .. ch
@@ -72,19 +54,11 @@ end
 
 local WRONG_WORDS = { "turnip", "kettle", "pebble", "walrus", "mitten", "pickle", "teapot", "noodle" }
 
-local function words_of(line)
-  local out = {}
-  for s, w in line:gmatch("()(%a+)") do
-    out[#out + 1] = { col = s - 1, word = w }
-  end
-  return out
-end
-
 local function side_one(rand, id, kind)
   local pair = gen.sample(rand, prose.sentences, 2)
   local row = rand(1, 2)
   local good = pair[row]
-  local words = words_of(good)
+  local words = gen.words(good)
   local bad, pos, edit
   if kind == "x" then
     local cands = vim.tbl_filter(function(w) return #w.word >= 4 end, words)
@@ -141,7 +115,7 @@ local function side_one(rand, id, kind)
     local wrong
     repeat
       wrong = gen.pick(rand, WRONG_WORDS)
-    until wrong:sub(1, 1) ~= w.word:sub(1, 1) and wrong:sub(-1) ~= w.word:sub(-1)
+    until gen.differ_ends(wrong, w.word)
     bad = good:sub(1, w.col) .. wrong .. good:sub(w.col + #w.word + 1)
     pos, edit = w.col, "cw" .. w.word .. "<Esc>"
   end
@@ -203,7 +177,7 @@ return {
   learn = "Fix text without retyping it: x and r for letters, dw dd D to delete, cw cc C to change, u to undo.",
   skills = "x r  dw dd D  cw cc C  u <C-r>",
   goal = "Make your text match the target",
-  forbid = zone_forbid,
+  forbid = D.NAV_DEL,
   giver = {
     name = "Marsha Redpen",
     portrait = {
@@ -434,7 +408,6 @@ Tickets cost two copper coins and one bad joke.
 - The ferryman is always right.
 - Lifejackets are under the bench. Probably.]=],
       solution = BOSS,
-      par = util.count_keys(BOSS),
       hint = "Top to bottom. x, dw, cw, x, dd, dw, D.",
     }),
   },

@@ -3,7 +3,6 @@
 -- below; the targets were made by playing it, and the tests replay it.
 
 local D = require("wov.dsl")
-local util = require("wov.util")
 
 local M = {}
 
@@ -99,7 +98,6 @@ function checkout(number: number): void {
   }
 }]=],
       solution = INN,
-      par = util.count_keys(INN),
       hint = "/true, ciw. yyp and r for room 4. /find, cw, n . for the rename. ci\" for the message. >> and Gdap.",
     }),
   },
@@ -186,7 +184,6 @@ end
 
 return Library]=],
       solution = LIBRARY,
-      par = util.count_keys(LIBRARY),
       hint = "Block ~ on the first letters, ddp, >>, yap } p and cw for renew, then insert \"out \".",
     }),
   },

@@ -8,24 +8,14 @@
 local D = require("wov.dsl")
 local gen = require("wov.gen")
 local prose = require("wov.content.prose")
+local solver = require("wov.solver")
+local util = require("wov.util")
 
 local WORD_KEYS = { "w", "b", "e", "W", "B", "E", "ge", "gE" }
 local FIND_KEYS = { "f", "F", "t", "T", ";", "," }
 
---- Counted variants n..key for n in 2..max.
-local function counted(keys, max)
-  local out = {}
-  for _, k in ipairs(keys) do
-    out[#out + 1] = k
-    for n = 2, max do
-      out[#out + 1] = n .. k
-    end
-  end
-  return out
-end
-
 -- Line motions: 0 ^ $ and j k, with counts (3$ ends two lines down).
-local LINE = vim.list_extend({ "0", "^" }, counted({ "$", "j", "k" }, 9))
+local LINE = util.concat({ "0", "^" }, solver.expand({ "$", "j", "k" }, true, 9))
 
 --- Distinct characters of `texts` (strings or lists of lines), markers removed.
 local function chars_of(texts)
@@ -68,18 +58,10 @@ local function finds(ops, chars, max_count)
   return out
 end
 
-local function concat(...)
-  local out = {}
-  for _, l in ipairs({ ... }) do
-    vim.list_extend(out, l)
-  end
-  return out
-end
-
 -- Per-quest forbidden keys, on top of the zone list: word hops stay home in
 -- Wordwood, and keys are unlocked as they are taught.
-local NO_FIND = concat(WORD_KEYS, FIND_KEYS)
-local NO_TILL = concat(WORD_KEYS, { "t", "T" })
+local NO_FIND = util.concat(WORD_KEYS, FIND_KEYS)
+local NO_TILL = util.concat(WORD_KEYS, { "t", "T" })
 
 local function maker(ft_default, forbid)
   return function(id, text, solution, par, hint, ft)
@@ -212,11 +194,10 @@ And never, ever trust a map drawn by a ◎goat.]], "3$b", 3, "3$ is the end of t
     and everyone looks back◎.]], { "2j", "2$" }, 4, "j keeps the column. Then 2$ for the end of the next line."),
 }
 
-local zone_forbid = {
-  "h", "l", "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>",
+local zone_forbid = util.concat({ "h", "l" }, D.NAV, {
   "<BS>", "<Space>", "<CR>", "+", "-", "_", "|", "(", ")", "{", "}", "%", "/", "?", "n", "N", "*", "#",
   "G", "gg", "H", "M", "L", "g_",
-}
+})
 
 local function texts_of(list)
   local texts = {}
@@ -227,7 +208,7 @@ local function texts_of(list)
 end
 
 local ALL_FIND = { "f", "F", "t", "T" }
-local WORDS = counted(WORD_KEYS, 9)
+local WORDS = solver.expand(WORD_KEYS, true, 9)
 
 local boss = D.move({
   id = "findfar.boss",
@@ -247,7 +228,7 @@ At the top, ring the bell ◎(once is plenty) and wave.]],
   hint = "Spot a rare character near each mark. j keeps your column, so line up first.",
 })
 
-local BOSS_MOTIONS = concat(LINE, finds(ALL_FIND, chars_of({ boss.start }), 9))
+local BOSS_MOTIONS = util.concat(LINE, finds(ALL_FIND, chars_of({ boss.start }), 9))
 
 --- Side quests: fresh prose and TypeScript every time.
 local TS_LINES = {
@@ -491,7 +472,7 @@ return {
         hands = "f is under your left index finger, no reach at all. ; is your right pinky's home key.",
         job = "Spot a rare character at or near each mark and find it.",
       },
-      motions = concat(LINE, finds({ "f", "F" }, chars_of(texts_of(Q2)), 9)),
+      motions = util.concat(LINE, finds({ "f", "F" }, chars_of(texts_of(Q2)), 9)),
       challenges = Q2,
     },
     {
@@ -506,7 +487,7 @@ return {
         hands = "t is your left index finger stretched up. Keep the right hand on ; and , for repeats.",
         job = "Reach each mark, choosing between f, t, 0 ^ $ and repeats.",
       },
-      motions = concat(LINE, finds(ALL_FIND, chars_of(texts_of(Q3)), 9)),
+      motions = util.concat(LINE, finds(ALL_FIND, chars_of(texts_of(Q3)), 9)),
       challenges = Q3,
     },
     {
@@ -521,7 +502,7 @@ return {
         hands = "Look first, then press. The fastest find is the one you picked before your finger moved.",
         job = "Practice: land on every mark.",
       },
-      motions = concat(LINE, finds(ALL_FIND, chars_of(texts_of(Q4)), 9)),
+      motions = util.concat(LINE, finds(ALL_FIND, chars_of(texts_of(Q4)), 9)),
       challenges = Q4,
     },
     {
@@ -537,7 +518,7 @@ return {
         hands = "Everything you know, no h or l. Count before you leap.",
         job = "Mixed: reach each mark with whatever is cheapest.",
       },
-      motions = concat(LINE, WORDS, finds(ALL_FIND, chars_of(texts_of(Q5)), 9)),
+      motions = util.concat(LINE, WORDS, finds(ALL_FIND, chars_of(texts_of(Q5)), 9)),
       challenges = Q5,
     },
   },

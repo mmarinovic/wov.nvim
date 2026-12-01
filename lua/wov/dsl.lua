@@ -5,10 +5,17 @@
 --   ◎  a move target (several allowed, collected in order)
 -- Go text is written with 4-space indents and converted to tabs.
 
+local util = require("wov.util")
+
 local M = {}
 
 M.CURSOR = "▮"
 M.TARGET = "◎"
+
+M.ARROWS = { "<Left>", "<Right>", "<Up>", "<Down>" }
+M.NAV = { "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>" }
+M.NAV_DEL = { "<Left>", "<Right>", "<Up>", "<Down>", "<Home>", "<End>", "<PageUp>", "<PageDown>", "<Del>" }
+M.DIGITS = { "1", "2", "3", "4", "5", "6", "7", "8", "9" }
 
 local function split(text)
   text = text:gsub("\n$", "")
@@ -67,6 +74,25 @@ end
 ---@field time_limit? number
 ---@field time? number seconds for the "fast" star
 
+local function build(kind, spec, lines, cursor, target)
+  return {
+    id = spec.id,
+    kind = kind,
+    ft = spec.ft or "text",
+    start = lines,
+    cursor = cursor,
+    target = target,
+    par = spec.par or (spec.solution and util.count_keys(spec.solution)),
+    solution = spec.solution,
+    hint = spec.hint,
+    goal = spec.goal,
+    forbid = spec.forbid,
+    forbid_normal = spec.forbid_normal,
+    time_limit = spec.time_limit,
+    time = spec.time,
+  }
+end
+
 --- A move challenge. `text` holds ▮ and one or more ◎.
 --- For several targets, `solution` is a list with one segment per target.
 function M.move(spec)
@@ -78,24 +104,10 @@ function M.move(spec)
     targets = { spec.target_motion }
   end
   assert(#targets > 0, spec.id .. ": no target marker")
-  return {
-    dynamic = spec.target_motion ~= nil,
-    topline = spec.topline,
-    id = spec.id,
-    kind = "move",
-    ft = spec.ft or "text",
-    start = lines,
-    cursor = cursor,
-    target = #targets == 1 and targets[1] or targets,
-    par = spec.par,
-    solution = spec.solution,
-    hint = spec.hint,
-    goal = spec.goal,
-    forbid = spec.forbid,
-    forbid_normal = spec.forbid_normal,
-    time_limit = spec.time_limit,
-    time = spec.time,
-  }
+  local ch = build("move", spec, lines, cursor, #targets == 1 and targets[1] or targets)
+  ch.dynamic = spec.target_motion ~= nil
+  ch.topline = spec.topline
+  return ch
 end
 
 --- An edit challenge. `text` holds ▮; `want` is the target text.
@@ -103,22 +115,21 @@ function M.edit(spec)
   local lines, cursor = M.parse(spec.text, spec.ft)
   assert(cursor, spec.id .. ": no cursor marker")
   local want = M.parse(spec.want, spec.ft)
-  return {
-    id = spec.id,
-    kind = "edit",
-    ft = spec.ft or "text",
-    start = lines,
-    cursor = cursor,
-    target = want,
-    par = spec.par,
-    solution = spec.solution,
-    hint = spec.hint,
-    goal = spec.goal,
-    forbid = spec.forbid,
-    forbid_normal = spec.forbid_normal,
-    time_limit = spec.time_limit,
-    time = spec.time,
-  }
+  return build("edit", spec, lines, cursor, want)
+end
+
+--- Positional shorthand for M.edit:
+---   D.e(id, ft, text, want, solution, par, hint[, extra])
+---   D.e(id, ft, text, want, solution, hint[, extra]) -- par = solution key count
+function M.e(id, ft, text, want, solution, par, hint, extra)
+  if type(par) ~= "number" then
+    par, hint, extra = nil, par, hint
+  end
+  local spec = { id = id, ft = ft, text = text, want = want, solution = solution, par = par, hint = hint }
+  for k, v in pairs(extra or {}) do
+    spec[k] = v
+  end
+  return M.edit(spec)
 end
 
 return M
