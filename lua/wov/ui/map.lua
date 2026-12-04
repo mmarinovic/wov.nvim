@@ -78,109 +78,120 @@ local function zone_status(z)
   return "in progress", "WovStar"
 end
 
---- Build the map lines for selection `sel`. `pad` blank lines go above the
---- key hints so the window keeps one height whichever zone is selected.
-local function build(zones, sel, pad)
-  local d = progress.get()
-  local lines = {}
-  local function add(l)
-    lines[#lines + 1] = l
+--- Paragraph `text` with a label in the left column.
+local function para(lines, label, text, group)
+  for i, l in ipairs(util.wrap(text, WIDTH - 15)) do
+    lines[#lines + 1] = { { i == 1 and util.pad("  " .. label, 13) or string.rep(" ", 13), "WovMuted" }, { l, group } }
   end
-  local function para(label, text, group)
-    for i, l in ipairs(util.wrap(text, WIDTH - 15)) do
-      add({ { i == 1 and util.pad("  " .. label, 13) or string.rep(" ", 13), "WovMuted" }, { l, group } })
-    end
-  end
+end
 
+--- Level, XP bar, stars, streak and the shortcuts to other screens.
+local function header()
+  local d = progress.get()
   local lvl, into, span = xp.level(d.xp)
   local full, empty = xp.bar(into, span, 24)
-  add("")
-  add({
-    { "  Lv " .. lvl .. "  ", "WovTitle" },
-    { full, "WovXpFull" },
-    { empty, "WovXpEmpty" },
-    { span > 0 and string.format("  %d/%d xp", into, span) or "  max level", "WovMuted" },
-    { "   ★ " .. world.total_stars(), "WovStar" },
-    { (d.streak.count or 0) > 1 and ("   " .. d.streak.count .. "-day streak") or "", "WovGood" },
-  })
   local daily_done = type(d.daily) == "table" and d.daily.day == progress.today() and d.daily.done
-  add({
-    { "  " },
-    { "d", "WovKey" },
-    { daily_done and " daily quest ✓   " or " daily quest   ", daily_done and "WovGood" or "WovMuted" },
-    { "a", "WovKey" },
-    { " arena   ", "WovMuted" },
-    { "L", "WovKey" },
-    { " quest log   ", "WovMuted" },
-    { "E", "WovKey" },
-    { require("wov.endgame").unlocked() and " endgame" or " endgame (locked)", "WovMuted" },
-  })
-  local rule = { { "  " .. string.rep("─", WIDTH - 4), "WovMuted" } }
-  add(rule)
+  return {
+    "",
+    {
+      { "  Lv " .. lvl .. "  ", "WovTitle" },
+      { full, "WovXpFull" },
+      { empty, "WovXpEmpty" },
+      { span > 0 and string.format("  %d/%d xp", into, span) or "  max level", "WovMuted" },
+      { "   ★ " .. world.total_stars(), "WovStar" },
+      { (d.streak.count or 0) > 1 and ("   " .. d.streak.count .. "-day streak") or "", "WovGood" },
+    },
+    {
+      { "  " },
+      { "d", "WovKey" },
+      { daily_done and " daily quest ✓   " or " daily quest   ", daily_done and "WovGood" or "WovMuted" },
+      { "a", "WovKey" },
+      { " arena   ", "WovMuted" },
+      { "L", "WovKey" },
+      { " quest log   ", "WovMuted" },
+      { "E", "WovKey" },
+      { require("wov.endgame").unlocked() and " endgame" or " endgame (locked)", "WovMuted" },
+    },
+  }
+end
 
+--- One row per zone: number, name, stars, keys, status.
+local function zone_rows(zones, sel)
+  local rows = {}
   for i, z in ipairs(zones) do
     local status, sgroup = zone_status(z)
     local unlocked = world.zone_unlocked(z)
     local got, max = world.stars_of(world.zone_ids(z))
     local here = i == sel
-    add({
+    rows[#rows + 1] = {
       { here and " ▸ " or "   ", "WovStar" },
       { string.format("%2d  ", z.num), "WovMuted" },
       { util.pad(z.name, 22), unlocked and (here and "WovTitle" or "WovZone") or "WovLocked" },
       { util.pad(unlocked and string.format("★ %d/%d", got, max) or "", 12), "WovStar" },
       { util.pad(unlocked and fit(z.skills, 21) or "", 22), "WovMuted" },
       { status, sgroup },
-    })
+    }
   end
-  add(rule)
+  return rows
+end
 
-  local z = zones[sel]
-  local keys_line
-  if z then
-    add({ { "  " .. z.name, "WovTitle" } })
-    para("", z.tagline, "WovMuted")
-    add("")
-    if world.zone_unlocked(z) then
-      para("Story", z.story or "")
-      para("You learn", z.learn or z.skills)
-      add("")
-      local stops = trail_chunks(z, world.boss_open(z) and "boss" or (world.next_quest(z) or 1))
-      for _, l in ipairs(trail_lines({ "  Trail      ", "WovMuted" }, stops, WIDTH - 4)) do
-        add(l)
-      end
-      add("")
-      local nq = world.next_quest(z)
-      local who = z.giver and z.giver.name or "the quest giver"
-      local enter = nq and ("talk to " .. who) or (world.boss_beaten(z) and "fight the boss again" or "face the boss")
-      keys_line = {
-        { "  ⏎", "WovKey" },
-        { " " .. enter .. "   ", "WovMuted" },
-        { "1-" .. #z.quests, "WovKey" },
-        { " replay quest   ", "WovMuted" },
-        { "b", "WovKey" },
-        { " boss   ", "WovMuted" },
-        { world.boss_beaten(z) and z.side and "s" or "", "WovKey" },
-        { world.boss_beaten(z) and z.side and " side quest   " or "", "WovMuted" },
-        { "q", "WovKey" },
-        { " close", "WovMuted" },
-      }
-    else
-      local prev_zone = content.get(content.order[z.num - 1])
-      para("Locked", string.format("Defeat %s in %s to open the way.", prev_zone.boss.name, prev_zone.name), "WovLocked")
-      para("You learn", z.learn or z.skills, "WovLocked")
-      add("")
-      keys_line = { { "  q", "WovKey" }, { " close", "WovMuted" } }
-    end
+--- What the selected zone is about, and the keys that act on it.
+---@return wov.Line[] lines, wov.Line keys
+local function details(z)
+  local lines = { { { "  " .. z.name, "WovTitle" } } }
+  para(lines, "", z.tagline, "WovMuted")
+  lines[#lines + 1] = ""
+  if not world.zone_unlocked(z) then
+    local prev = content.get(content.order[z.num - 1])
+    para(lines, "Locked", string.format("Defeat %s in %s to open the way.", prev.boss.name, prev.name), "WovLocked")
+    para(lines, "You learn", z.learn or z.skills, "WovLocked")
+    lines[#lines + 1] = ""
+    return lines, { { "  q", "WovKey" }, { " close", "WovMuted" } }
   end
-  for _ = 1, pad or 0 do
-    add("")
+  para(lines, "Story", z.story or "")
+  para(lines, "You learn", z.learn or z.skills)
+  lines[#lines + 1] = ""
+  local stops = trail_chunks(z, world.boss_open(z) and "boss" or (world.next_quest(z) or 1))
+  vim.list_extend(lines, trail_lines({ "  Trail      ", "WovMuted" }, stops, WIDTH - 4))
+  lines[#lines + 1] = ""
+  local beaten, side = world.boss_beaten(z), world.boss_beaten(z) and z.side
+  local who = z.giver and z.giver.name or "the quest giver"
+  local enter = world.next_quest(z) and ("talk to " .. who) or (beaten and "fight the boss again" or "face the boss")
+  return lines, {
+    { "  ⏎", "WovKey" },
+    { " " .. enter .. "   ", "WovMuted" },
+    { "1-" .. #z.quests, "WovKey" },
+    { " replay quest   ", "WovMuted" },
+    { "b", "WovKey" },
+    { " boss   ", "WovMuted" },
+    { side and "s" or "", "WovKey" },
+    { side and " side quest   " or "", "WovMuted" },
+    { "q", "WovKey" },
+    { " close", "WovMuted" },
+  }
+end
+
+--- The whole map for selection `sel`, `height` lines tall when given: blank
+--- lines go above the key hints so the window keeps one height whichever
+--- zone is selected.
+---@return wov.Line[]
+local function build(zones, sel, height)
+  local rule = { { "  " .. string.rep("─", WIDTH - 4), "WovMuted" } }
+  local lines = header()
+  lines[#lines + 1] = rule
+  vim.list_extend(lines, zone_rows(zones, sel))
+  lines[#lines + 1] = rule
+  local about, keys = details(zones[sel])
+  vim.list_extend(lines, about)
+  for _ = #lines + 3, height or 0 do
+    lines[#lines + 1] = ""
   end
-  if keys_line then
-    add(keys_line)
-  end
-  add("")
+  lines[#lines + 1] = keys
+  lines[#lines + 1] = ""
   return lines
 end
+
+M._build = build
 
 ---@param play { quest: fun(zone: wov.Zone, qi: integer), boss: fun(zone: wov.Zone), side: fun(zone: wov.Zone), daily?: fun(), arena?: fun(), log?: fun(), endgame?: fun() }
 function M.open(play)
@@ -267,8 +278,7 @@ function M.open(play)
   end
 
   float.open(function()
-    local lines = build(zones, selected)
-    return #lines < tallest and build(zones, selected, tallest - #lines) or lines
+    return build(zones, selected, tallest)
   end, {
     title = "⚔ World of Vim",
     fixed_width = WIDTH,
