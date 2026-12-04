@@ -96,6 +96,13 @@ function M.fmt_time(sec)
   return string.format("%d:%04.1f", math.floor(sec / 60), sec % 60)
 end
 
+--- A clock: time taken, or time left when there is a limit.
+---@param sec number seconds elapsed
+---@param limit? number seconds allowed
+function M.fmt_clock(sec, limit)
+  return limit and (M.fmt_time(math.max(0, limit - sec)) .. " left") or M.fmt_time(sec)
+end
+
 function M.now()
   return vim.uv.hrtime() / 1e9
 end

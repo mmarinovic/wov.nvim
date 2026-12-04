@@ -60,7 +60,7 @@ T.describe("strict", function()
 end)
 
 T.describe("glossary", function()
-  local glossary = require("wov.glossary")
+  local glossary = require("wov.content.glossary")
   T.it("describes every key a zone lists, short enough for the quest panel", function()
     local content = require("wov.content")
     for _, id in ipairs(content.order) do
