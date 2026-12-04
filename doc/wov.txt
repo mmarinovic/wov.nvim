@@ -1,0 +1,227 @@
+*wov.txt*  World of Vim: learn Vim from h j k l to macros, as an RPG
+
+Author:  Marko Marinovic
+License: MIT, see LICENSE
+Requires: Neovim 0.10 or newer (0.11+ recommended)
+
+==============================================================================
+CONTENTS                                                        *wov-contents*
+
+  1. Introduction ........................................ |wov-introduction|
+  2. Setup ............................................... |wov-setup|
+  3. Commands ............................................ |wov-commands|
+  4. Playing ............................................. |wov-playing|
+  5. The world ........................................... |wov-world|
+  6. Progression ......................................... |wov-progression|
+  7. The endgame ......................................... |wov-endgame|
+  8. Strict mode ......................................... |wov-strict|
+  9. Honest key counts ................................... |wov-counting|
+ 10. Highlights .......................................... |wov-highlights|
+ 11. Writing challenges .................................. |wov-authoring|
+
+==============================================================================
+1. INTRODUCTION                                             *wov-introduction*
+
+World of Vim turns learning Vim into a small RPG inside Neovim. A world map
+of zones, quest givers, XP and levels, a boss at the end of every zone, a
+daily quest built from your weak spots, and keystroke golf in the Arena.
+
+Every challenge is either a move (reach the marked spot) or an edit (make
+your text match the target). Keys are counted as you type them, against a
+par that the test suite proves reachable.
+
+==============================================================================
+2. SETUP                                                           *wov-setup*
+
+With lazy.nvim (LazyVim included): >lua
+    -- ~/.config/nvim/lua/plugins/wov.lua
+    return { "mmarinovic/wov.nvim", cmd = "WoV", opts = {} }
+<
+Then run |:WoV|. Strict mode and expeditions work outside the game, so load
+the plugin at startup if you use them: >lua
+    return { "mmarinovic/wov.nvim", event = "VeryLazy", opts = { strict = true } }
+<
+                                                                 *wov.setup()*
+require("wov").setup({opts})
+
+  Without lazy.nvim, call this once from your config. {opts}:
+
+  strict ~     `boolean | { block?: boolean }`      default: `false`
+               Turn |wov-strict| mode on at startup. With `{ block = true }`
+               the extra presses are swallowed too (Neovim 0.11+).
+
+Run `:checkhealth wov` to check your Neovim version, the progress file,
+colours and Treesitter parsers.
+
+==============================================================================
+3. COMMANDS                                                     *wov-commands*
+
+                                                                        *:WoV*
+:WoV                    Open the world map. Inside a quest: leave it and open
+                        the map.
+
+:WoV play {zone} [n]    Talk to {zone}'s quest giver for its next quest, or
+                        quest [n].                               *:WoV-play*
+
+:WoV boss {zone}        Face {zone}'s boss.                       *:WoV-boss*
+
+:WoV daily              The daily quest: five challenges picked from your
+                        weakest spots.                           *:WoV-daily*
+
+:WoV arena [random]     Golf holes, or five random ones.         *:WoV-arena*
+
+:WoV log                Quest log: zones, stars, best times, next goal and
+                        achievements.                              *:WoV-log*
+
+:WoV endgame            Expeditions, the Forge and raids (|wov-endgame|).
+                                                               *:WoV-endgame*
+
+:WoV strict             Toggle |wov-strict| mode. Remembered.   *:WoV-strict*
+
+:WoV reset              Erase all progress. Asks first.          *:WoV-reset*
+
+:WoV quit               Leave the current game.                   *:WoV-quit*
+
+:WoV reload             Reload the plugin's code, e.g. after updating it.
+                                                                *:WoV-reload*
+
+Zone names complete with <Tab>: meadows, wordwood, findfar, insertia, typo,
+brackets, market, peaks, harbor, foundry, citadel.
+
+==============================================================================
+4. PLAYING                                                       *wov-playing*
+
+THE MAP                                                              *wov-map*
+
+  j k        choose a zone                  d    daily quest
+  <CR>       talk to the quest giver        a    arena
+  1-5        replay a quest                 L    quest log
+  b          boss                           E    endgame
+  s          side quest (after the boss)    q    close
+
+A quest giver explains the quest, the keys you'll learn and a tip for your
+hands. `a` accepts, `d` declines.
+
+CHALLENGES                                                    *wov-challenges*
+
+Move ~
+  Reach the highlighted spot, or several in order. The current one is
+  orange and labelled "◂ goal"; later ones are dimmer. Your cursor turns
+  cyan, if your terminal allows it.
+
+Edit ~
+  Make your buffer match the target, shown read-only on the right with the
+  differences highlighted live. The challenge ends when your text matches
+  and you are back in Normal mode, so finish with <Esc>.
+
+The winbar shows keys against par, the clock, the quest and the goal. When
+the window has room, the quest panel shows the same plus a tip and every key
+you may use with what it does.
+
+Keys that the challenge doesn't allow flash a short message instead of
+acting. Arrow keys and the mouse never work in a game.
+
+THE RESULT CARD                                                     *wov-card*
+
+After each challenge: keys against par, time, stars, XP, one good solution,
+and the hint if you were far over par.
+
+  <CR>   next challenge     r   retry     q   back to the map
+
+==============================================================================
+5. THE WORLD                                                       *wov-world*
+
+   #  Zone                You learn ~
+   1  Homerow Forest      h j k l, counts like 7j
+   2  Wordwood            w b e ge, W B E, 3w
+   3  Findfar Cliffs      0 ^ $, f F t T, ; ,
+   4  Insertia            i a I A o O, <Esc>, insert-mode CTRL-W CTRL-U
+   5  Typo Marshes        x r, dw dd D, cw cc C, u CTRL-R
+   6  Bracket Caverns     ciw ci" ci( ci{ ci[ dap da( yi" vi{
+   7  Mirror Market       yy yiw p P, dd p, v V, viwP
+   8  Leaping Peaks       gg G 42G, 5j 12k, %, { }, CTRL-D CTRL-U, H M L
+   9  Searchlight Harbor  / ? n N * #, :s, :%s/old/new/gc
+  10  Dot Foundry         ., counts on operators (3dw, 2cc)
+  11  Macro Citadel       qa ... q, @a @@ 5@a, CTRL-V block insert, V > <
+   ∞  The Arena           everything: fewest keys wins
+
+Each zone has three learn quests, two optional ones (practice, and mixed
+with earlier zones), a boss with a time limit and endless generated side
+quests after the boss. Beating a boss unlocks the next zone.
+
+==============================================================================
+6. PROGRESSION                                               *wov-progression*
+
+XP          Base XP per challenge, plus bonuses for par, speed and a
+            first-try win. Bosses give five times as much, replays half.
+Levels      1 to 60.
+Stars       ★ finished, ★★ at or under par, ★★★ at or under par and fast.
+Daily       Five challenges from your weakest spots. Clearing all five
+            keeps your streak and pays a bonus.
+Log         Every zone and quest with stars and best times.
+
+Progress is saved as JSON in `stdpath("data")/wov/progress.json`. If that
+file is ever unreadable, World of Vim starts fresh and keeps the old file as
+`progress.json.broken`.
+
+==============================================================================
+7. THE ENDGAME                                                   *wov-endgame*
+
+Reach level 30 and beat every boss to open it.
+
+Expeditions   Habits played in your own editor, counted in the background
+              (never in game buffers): the picker, gd and CTRL-O, LSP
+              renames, text objects, dot repeats, macros and more.
+The Forge     Build your own Neovim config: a keymap, options, an autocmd,
+              a user command, a plugin module. `y` copies the code, `a`
+              checks it's really there.
+Raids         Long timed edits on whole files.
+
+==============================================================================
+8. STRICT MODE                                                    *wov-strict*
+
+Works in your everyday editing. Press h j k l or an arrow more than three
+times in a row and it suggests a better motion: a relative jump like 5j, }
+for paragraphs, w e f along a line. With `strict = { block = true }` the
+extra presses are swallowed too (Neovim 0.11+). Off by default.
+
+==============================================================================
+9. HONEST KEY COUNTS                                            *wov-counting*
+
+Keys are counted with |vim.on_key()| from what you type, not what mappings
+expand to: `ciw` is 3 keys, <Esc> is 1.
+
+Game buffers are scratch buffers with no LSP, formatter, ftplugin, spell or
+wrap. Completion, autopairs, mini.ai, flash, LazyVim's H/L and j/k mappings
+are switched off for game buffers only. Options that change motion results
+('ignorecase', 'smartcase', 'whichwrap', 'scrolloff', 'clipboard', ...) are
+set to stock values while you play and restored when you leave.
+
+==============================================================================
+10. HIGHLIGHTS                                                *wov-highlights*
+
+Every group is defined with `default`, so your colorscheme or config can
+override it. The ones you are most likely to change:
+
+  WovTarget       the current move target
+  WovTargetNext   later move targets
+  WovCursor       your cursor during a challenge
+  WovGoalLabel    the "◂ goal" label
+  WovLantern      lanterns on code pages
+  WovHudKeys      key count at or under par
+  WovHudOver      key count over par, time running out
+  WovStar         stars
+  WovXpFull       the filled part of the XP bar
+
+==============================================================================
+11. WRITING CHALLENGES                                         *wov-authoring*
+
+Zones live in `lua/wov/content/`. Challenges are written with the helpers in
+`lua/wov/authoring/dsl.lua`: `▮` marks the cursor and `◎` the move targets in
+the text. To check that par is honest, run the solver: >sh
+    nvim --headless -u tests/minimal_init.lua -l scripts/solve.lua wordwood
+<
+`make test` replays every challenge's solution in a clean headless Neovim
+and checks it reaches the target within par.
+
+ vim:tw=78:ts=8:ft=help:norl:

@@ -45,7 +45,8 @@ Requires Neovim 0.10 or newer (0.11+ recommended). With
 return { "mmarinovic/wov.nvim", cmd = "WoV", opts = {} }
 ```
 
-Restart Neovim and run `:WoV`.
+Restart Neovim and run `:WoV`. The full manual is `:help wov`, and `:checkhealth wov`
+checks your setup.
 
 To have strict mode on from startup, load the plugin early:
 
@@ -218,3 +219,7 @@ honest:
 nvim --headless -u tests/minimal_init.lua -l scripts/solve.lua wordwood          # report
 nvim --headless -u tests/minimal_init.lua -l scripts/solve.lua wordwood --write  # write <zone>_par.lua
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

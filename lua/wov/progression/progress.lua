@@ -32,16 +32,32 @@ local function today()
 end
 M.today = today
 
---- Load from disk (or `path` in tests). Missing or broken files give fresh progress.
+--- Read and decode the progress file at `path`.
+---@return table? data, string? problem nil data and nil problem: no file yet
+function M.read(path)
+  local ok, content = pcall(vim.fn.readfile, path)
+  if not ok or #content == 0 then
+    return nil
+  end
+  local okj, decoded = pcall(vim.json.decode, table.concat(content, "\n"), { luanil = { object = true, array = true } })
+  if not okj or type(decoded) ~= "table" then
+    return nil, "not valid JSON"
+  end
+  return decoded
+end
+
+--- Load from disk (or `path` in tests). A missing file gives fresh progress.
+--- A broken one is kept as <path>.broken, so the next save can't erase it.
 function M.load(path)
   path = path or M.path()
-  local ok, content = pcall(vim.fn.readfile, path)
-  local d
-  if ok and #content > 0 then
-    local okj, decoded = pcall(vim.json.decode, table.concat(content, "\n"), { luanil = { object = true, array = true } })
-    if okj and type(decoded) == "table" then
-      d = decoded
-    end
+  local d, problem = M.read(path)
+  if problem then
+    local backup = path .. ".broken"
+    vim.uv.fs_rename(path, backup)
+    vim.notify(
+      string.format("WoV: %s is %s. Starting fresh; the old file is kept as %s", path, problem, backup),
+      vim.log.levels.WARN
+    )
   end
   d = vim.tbl_deep_extend("keep", d or {}, M.empty())
   -- JSON turns empty tables into arrays; normalise the maps.

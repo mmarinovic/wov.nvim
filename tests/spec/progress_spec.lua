@@ -55,7 +55,12 @@ T.describe("progress", function()
   T.it("survives a broken file", function()
     vim.fn.mkdir(vim.fn.fnamemodify(tmp, ":h"), "p")
     vim.fn.writefile({ "{not json" }, tmp)
+    local notify = vim.notify
+    vim.notify = function() end
     T.eq(progress.load(tmp).xp, 0)
+    vim.notify = notify
+    T.eq(vim.fn.readfile(tmp .. ".broken"), { "{not json" }, "the broken file is kept")
+    T.eq(vim.fn.filereadable(tmp), 0)
   end)
 end)
 
