@@ -4,6 +4,8 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace("wov_diff")
 
+-- vim.text.diff is 0.11+; vim.diff is its 0.10 name.
+---@diagnostic disable-next-line: deprecated
 local text_diff = (vim.text and vim.text.diff) or vim.diff
 
 local function span(a, b)

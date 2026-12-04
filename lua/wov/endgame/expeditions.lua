@@ -61,8 +61,8 @@ M.list = {
     goal = 50,
     xp = 350,
     text = "Text objects are the biggest speed-up in everyday editing. Strings, arguments, blocks, words: change, delete or copy them from anywhere inside.",
-    objective = "Use 50 text objects (ciw, ci\", di(, yi{, va[ ...) while you work.",
-    keys = { { "ciw", "" }, { "ci\"", "" }, { "di(", "" }, { "ya{", "" }, { "vi[", "" } },
+    objective = 'Use 50 text objects (ciw, ci", di(, yi{, va[ ...) while you work.',
+    keys = { { "ciw", "" }, { 'ci"', "" }, { "di(", "" }, { "ya{", "" }, { "vi[", "" } },
     tip = "Before you reach for x or a long motion, ask: what's the pair of brackets around it?",
   },
   {
@@ -146,11 +146,15 @@ end
 
 local save_timer
 local function save_soon()
-  save_timer = save_timer or vim.uv.new_timer()
+  save_timer = save_timer or assert(vim.uv.new_timer())
   save_timer:stop()
-  save_timer:start(2000, 0, vim.schedule_wrap(function()
-    require("wov.progression.progress").save()
-  end))
+  save_timer:start(
+    2000,
+    0,
+    vim.schedule_wrap(function()
+      require("wov.progression.progress").save()
+    end)
+  )
 end
 
 --- Count `n` for every accepted, unfinished expedition tracking `event`.
@@ -211,13 +215,49 @@ for c in ("wWsptbB\"'`()[]{}<>"):gmatch(".") do
   OBJECTS[c] = true
 end
 local MOTIONS = {}
-for _, k in ipairs({ "h", "j", "k", "l", "w", "b", "e", "W", "B", "E", "f", "F", "t", "T", "0", "^", "$", "G", "{",
-  "}", "%", "n", "N", "*", "#", "H", "M", "L", ";", ",", "gg" }) do
+for _, k in ipairs({
+  "h",
+  "j",
+  "k",
+  "l",
+  "w",
+  "b",
+  "e",
+  "W",
+  "B",
+  "E",
+  "f",
+  "F",
+  "t",
+  "T",
+  "0",
+  "^",
+  "$",
+  "G",
+  "{",
+  "}",
+  "%",
+  "n",
+  "N",
+  "*",
+  "#",
+  "H",
+  "M",
+  "L",
+  ";",
+  ",",
+  "gg",
+}) do
   MOTIONS[k] = true
 end
 local ARROWS = { ["<Up>"] = true, ["<Down>"] = true, ["<Left>"] = true, ["<Right>"] = true }
 local TREES = {
-  ["neo-tree"] = true, NvimTree = true, oil = true, netrw = true, minifiles = true, snacks_picker_list = true,
+  ["neo-tree"] = true,
+  NvimTree = true,
+  oil = true,
+  netrw = true,
+  minifiles = true,
+  snacks_picker_list = true,
 }
 
 local tok = {} -- recent keys typed in normal, operator-pending and Visual mode
@@ -268,8 +308,12 @@ function M.on_key(k, mode)
   end
 
   -- ciw, di(, ya{, vi" ... (the object key arrives in op-pending/Visual mode)
-  if (pending or visual) and OBJECTS[k] and (from_end(2) == "i" or from_end(2) == "a")
-    and ({ c = true, d = true, y = true, v = true })[from_end(3) or ""] then
+  if
+    (pending or visual)
+    and OBJECTS[k]
+    and (from_end(2) == "i" or from_end(2) == "a")
+    and ({ c = true, d = true, y = true, v = true })[from_end(3) or ""]
+  then
     M.bump("textobj")
   end
 

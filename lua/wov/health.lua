@@ -23,9 +23,12 @@ local function progress_check()
     health.info("No progress yet. It will be saved to " .. path)
   else
     local data, problem = progress.read(path)
+    if not data then
+      health.info(problem and (path .. " is " .. problem) or (path .. " is empty: progress starts fresh."))
+    end
     if problem then
       health.error(path .. " is " .. problem, "Move it away; World of Vim keeps a copy as .broken when it loads it.")
-    else
+    elseif data then
       local xp = require("wov.progression.xp")
       health.ok(string.format("Progress: level %d, %d xp (%s)", (xp.level(data.xp or 0)), data.xp or 0, path))
     end
@@ -43,9 +46,14 @@ local function display_check()
   if vim.o.termguicolors then
     health.ok("'termguicolors' is on: the game's colours show as designed.")
   else
-    health.warn("'termguicolors' is off: targets and the cursor may look alike.", "Add vim.o.termguicolors = true to your config.")
+    health.warn(
+      "'termguicolors' is off: targets and the cursor may look alike.",
+      "Add vim.o.termguicolors = true to your config."
+    )
   end
-  health.info("The cursor turns cyan during challenges if your terminal lets Neovim colour it. If it doesn't, the '◂ goal' label still marks the target.")
+  health.info(
+    "The cursor turns cyan during challenges if your terminal lets Neovim colour it. If it doesn't, the '◂ goal' label still marks the target."
+  )
 end
 
 local function syntax_check()

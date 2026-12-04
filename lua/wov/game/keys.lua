@@ -8,8 +8,19 @@ local M = {}
 local ns = vim.api.nvim_create_namespace("wov_keys")
 
 local ignored = {
-  "Mouse", "Drag", "Release", "ScrollWheel", "Focus", "Ignore", "Cmd", "SNR", "Plug", "CursorHold",
-  "Paste", "Nop", "Event",
+  "Mouse",
+  "Drag",
+  "Release",
+  "ScrollWheel",
+  "Focus",
+  "Ignore",
+  "Cmd",
+  "SNR",
+  "Plug",
+  "CursorHold",
+  "Paste",
+  "Nop",
+  "Event",
 }
 
 local function is_ignored(k)

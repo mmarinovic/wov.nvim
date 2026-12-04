@@ -21,6 +21,16 @@ local M = {}
 ---@field continue_label? string
 ---@field on_continue? fun()
 
+---@class wov.SessionState
+---@field items wov.Item[]
+---@field opts wov.SessionOpts
+---@field results table[] one per finished challenge
+---@field i integer
+---@field game? wov.Game
+---@field tab? integer
+---@field win? integer
+
+---@type wov.SessionState?
 local state = nil
 
 function M.active()
@@ -54,7 +64,7 @@ function M.quit(go_map)
 end
 
 local function ensure_tab()
-  local s = state
+  local s = assert(state)
   if s.tab and vim.api.nvim_tabpage_is_valid(s.tab) and vim.api.nvim_win_is_valid(s.win) then
     vim.api.nvim_set_current_tabpage(s.tab)
     vim.api.nvim_set_current_win(s.win)
@@ -80,7 +90,7 @@ end
 local run
 
 local function show_card(i, res)
-  local s = state
+  local s = assert(state)
   local item = s.items[i]
   local stars = scoring.stars(item.challenge, res)
   local extra = s.opts.on_result and s.opts.on_result(item, res, stars) or {}
@@ -173,7 +183,16 @@ function M.complete()
   vim.list_extend(body, lines)
   local cont = s.opts.continue_label and s.opts.on_continue
   if cont then
-    vim.list_extend(body, { "", { { "  ⏎", "WovKey" }, { " " .. s.opts.continue_label .. "   ", "WovMuted" }, { "q", "WovKey" }, { " map", "WovMuted" } }, "" })
+    vim.list_extend(body, {
+      "",
+      {
+        { "  ⏎", "WovKey" },
+        { " " .. s.opts.continue_label .. "   ", "WovMuted" },
+        { "q", "WovKey" },
+        { " map", "WovMuted" },
+      },
+      "",
+    })
   else
     vim.list_extend(body, { "", { { "  ⏎", "WovKey" }, { " back to the map  ", "WovMuted" } }, "" })
   end
@@ -183,9 +202,8 @@ function M.complete()
       ["<CR>"] = function(close)
         close()
         if cont then
-          local fn = s.opts.on_continue
           cleanup()
-          vim.schedule(fn)
+          vim.schedule(cont)
         else
           M.quit(true)
         end

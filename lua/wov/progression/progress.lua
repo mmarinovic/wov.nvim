@@ -27,8 +27,9 @@ end
 
 local data = nil
 
+---@return string
 local function today()
-  return os.date("%Y-%m-%d")
+  return tostring(os.date("%Y-%m-%d"))
 end
 M.today = today
 
@@ -59,15 +60,15 @@ function M.load(path)
       vim.log.levels.WARN
     )
   end
-  d = vim.tbl_deep_extend("keep", d or {}, M.empty())
+  local loaded = assert(vim.tbl_deep_extend("keep", d or {}, M.empty()))
   -- JSON turns empty tables into arrays; normalise the maps.
   for _, k in ipairs({ "challenges", "quests", "bosses", "achievements", "stats" }) do
-    if vim.islist(d[k]) and #d[k] == 0 then
-      d[k] = vim.empty_dict()
+    if vim.islist(loaded[k]) and #loaded[k] == 0 then
+      loaded[k] = vim.empty_dict()
     end
   end
-  data = d
-  return d
+  data = loaded
+  return loaded
 end
 
 function M.get()
@@ -115,7 +116,10 @@ function M.record(id, res, stars)
   else
     c.fails = c.fails + 1
   end
-  table.insert(c.history, { day = today(), keys = res.keys, time = res.time, stars = stars, par = res.par, ok = res.success })
+  table.insert(
+    c.history,
+    { day = today(), keys = res.keys, time = res.time, stars = stars, par = res.par, ok = res.success }
+  )
   while #c.history > HISTORY do
     table.remove(c.history, 1)
   end

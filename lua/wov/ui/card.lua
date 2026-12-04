@@ -6,11 +6,19 @@ local util = require("wov.util")
 local M = {}
 
 local cheers = {
-  "Clean.", "Smooth.", "Like a native.", "Your pinky thanks you.", "Textbook.",
-  "The cursor obeys.", "Vim nods approvingly.", "Efficient. Suspiciously so.",
+  "Clean.",
+  "Smooth.",
+  "Like a native.",
+  "Your pinky thanks you.",
+  "Textbook.",
+  "The cursor obeys.",
+  "Vim nods approvingly.",
+  "Efficient. Suspiciously so.",
 }
 local nudges = {
-  "Done. Now do it in fewer keys.", "It counts. Barely.", "Par is a suggestion. A good one.",
+  "Done. Now do it in fewer keys.",
+  "It counts. Barely.",
+  "Par is a suggestion. A good one.",
   "You got there. The scenic route.",
 }
 

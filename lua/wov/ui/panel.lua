@@ -50,10 +50,18 @@ function M.lines(game, room)
     for i = 1, total do
       row[#row + 1] = i <= got and "✓" or (i == got + 1 and glyph or nextg)
     end
-    add({ { " lanterns ", "WovMuted" }, { table.concat(row, " "), "WovLantern" }, { "   " .. got .. " of " .. total, "WovHudKeys" } })
+    add({
+      { " lanterns ", "WovMuted" },
+      { table.concat(row, " "), "WovLantern" },
+      { "   " .. got .. " of " .. total, "WovHudKeys" },
+    })
   end
   local n = game:keys()
-  add({ { " keys     ", "WovMuted" }, { tostring(n), n > ch.par and "WovHudOver" or "WovHudKeys" }, { " / par " .. ch.par, "WovMuted" } })
+  add({
+    { " keys     ", "WovMuted" },
+    { tostring(n), n > ch.par and "WovHudOver" or "WovHudKeys" },
+    { " / par " .. ch.par, "WovMuted" },
+  })
   add({ { " time     ", "WovMuted" }, { util.fmt_clock(game:elapsed(), ch.time_limit), "WovMuted" } })
 
   -- Every allowed key with what it does when there's room, else one line.
@@ -119,7 +127,7 @@ end
 ---@param game wov.Game
 function Panel:update(game)
   local at = M.placement(game)
-  local lines = at and M.lines(game, at.room)
+  local lines = at and M.lines(game, at.room) or {}
   if not at or #lines + 2 > at.room then
     self:close()
     return

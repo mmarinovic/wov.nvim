@@ -86,6 +86,7 @@ local function para(lines, label, text, group)
 end
 
 --- Level, XP bar, stars, streak and the shortcuts to other screens.
+---@return wov.Line[]
 local function header()
   local d = progress.get()
   local lvl, into, span = xp.level(d.xp)
@@ -138,11 +139,11 @@ end
 --- What the selected zone is about, and the keys that act on it.
 ---@return wov.Line[] lines, wov.Line keys
 local function details(z)
-  local lines = { { { "  " .. z.name, "WovTitle" } } }
+  local lines = { { { "  " .. z.name, "WovTitle" } } } ---@type wov.Line[]
   para(lines, "", z.tagline, "WovMuted")
   lines[#lines + 1] = ""
   if not world.zone_unlocked(z) then
-    local prev = content.get(content.order[z.num - 1])
+    local prev = assert(content.get(content.order[z.num - 1]), "zone 1 is never locked")
     para(lines, "Locked", string.format("Defeat %s in %s to open the way.", prev.boss.name, prev.name), "WovLocked")
     para(lines, "You learn", z.learn or z.skills, "WovLocked")
     lines[#lines + 1] = ""
@@ -157,18 +158,19 @@ local function details(z)
   local beaten, side = world.boss_beaten(z), world.boss_beaten(z) and z.side
   local who = z.giver and z.giver.name or "the quest giver"
   local enter = world.next_quest(z) and ("talk to " .. who) or (beaten and "fight the boss again" or "face the boss")
-  return lines, {
-    { "  ⏎", "WovKey" },
-    { " " .. enter .. "   ", "WovMuted" },
-    { "1-" .. #z.quests, "WovKey" },
-    { " replay quest   ", "WovMuted" },
-    { "b", "WovKey" },
-    { " boss   ", "WovMuted" },
-    { side and "s" or "", "WovKey" },
-    { side and " side quest   " or "", "WovMuted" },
-    { "q", "WovKey" },
-    { " close", "WovMuted" },
-  }
+  return lines,
+    {
+      { "  ⏎", "WovKey" },
+      { " " .. enter .. "   ", "WovMuted" },
+      { "1-" .. #z.quests, "WovKey" },
+      { " replay quest   ", "WovMuted" },
+      { "b", "WovKey" },
+      { " boss   ", "WovMuted" },
+      { side and "s" or "", "WovKey" },
+      { side and " side quest   " or "", "WovMuted" },
+      { "q", "WovKey" },
+      { " close", "WovMuted" },
+    }
 end
 
 --- The whole map for selection `sel`, `height` lines tall when given: blank

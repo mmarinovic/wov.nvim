@@ -21,7 +21,11 @@ end
 
 local function open_win()
   -- Floats belong to a tab page: rebuild if we are on another tab now.
-  if win and vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_tabpage(win) == vim.api.nvim_get_current_tabpage() then
+  if
+    win
+    and vim.api.nvim_win_is_valid(win)
+    and vim.api.nvim_win_get_tabpage(win) == vim.api.nvim_get_current_tabpage()
+  then
     return
   end
   close_win()

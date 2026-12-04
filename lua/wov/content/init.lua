@@ -9,23 +9,56 @@ M.order = {
 local cache = {}
 local id_index = nil
 
+---@class wov.Teach what a quest giver says you'll learn
+---@field keys {[1]: string, [2]: string}[] key and what it does
+---@field hands string
+---@field job string
+
+---@class wov.Giver
+---@field name string
+---@field portrait string[]
+
 ---@class wov.Quest
 ---@field name string
----@field intro string
 ---@field challenges wov.Challenge[]
+---@field talk? string[] the quest giver's lines
+---@field teach? wov.Teach
+---@field kind? string "practice", "mixed"…
+---@field optional? boolean does not gate the boss
+---@field motions? string[] keys the solver may use to check par
+---@field counts? boolean the solver may use counts
+---@field fresh? fun(rng: fun(a?: integer, b?: integer): number): wov.Challenge[] new challenges each visit
+
+---@class wov.Boss
+---@field name string
+---@field challenge wov.Challenge
+---@field talk? string[]
+---@field teach? wov.Teach
+---@field motions? string[]
+---@field counts? boolean
+---@field fresh? fun(rng: fun(a?: integer, b?: integer): number): wov.Challenge
 
 ---@class wov.Zone
 ---@field id string
 ---@field num integer
 ---@field name string
 ---@field tagline string
+---@field story? string
+---@field learn? string
 ---@field skills string
 ---@field goal? string
+---@field giver? wov.Giver
 ---@field glyph? string
 ---@field glyph_next? string
+---@field scenery? string
 ---@field forbid? string[]
+---@field forbid_notes? table<string, string>
+---@field motions? string[]
 ---@field quests wov.Quest[]
----@field boss { name: string, intro: string, challenge: wov.Challenge }
+---@field boss wov.Boss
+---@field side? fun(rng: fun(a?: integer, b?: integer): number): wov.Challenge[] side quests after the boss
+---@field side_talk? string
+---@field side_teach? wov.Teach
 
 ---@return wov.Zone?
 function M.get(id)

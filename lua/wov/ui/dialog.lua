@@ -89,7 +89,10 @@ local function build(opts)
   rows[#rows + 1] = #row > 0 and row or nil
   for ri, keys in ipairs(rows) do
     for i, l in ipairs(M.keycaps(keys)) do
-      add({ { ri == 1 and i == 2 and util.pad("  Keys", TEXT_COL) or string.rep(" ", TEXT_COL), "WovMuted" }, { l, "WovKey" } })
+      add({
+        { ri == 1 and i == 2 and util.pad("  Keys", TEXT_COL) or string.rep(" ", TEXT_COL), "WovMuted" },
+        { l, "WovKey" },
+      })
     end
   end
   if #rows > 0 then

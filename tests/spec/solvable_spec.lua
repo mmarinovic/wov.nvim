@@ -107,7 +107,12 @@ T.describe("fresh quests", function()
       end
     end
     if z.boss.fresh then
-      gens[#gens + 1] = { "boss", function(r) return { z.boss.fresh(r) } end }
+      gens[#gens + 1] = {
+        "boss",
+        function(r)
+          return { z.boss.fresh(r) }
+        end,
+      }
     end
     for _, g in ipairs(gens) do
       for seed = 1, tonumber(vim.env.WOV_SIDE_SEEDS or "4") do

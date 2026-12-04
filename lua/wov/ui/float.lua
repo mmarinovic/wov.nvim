@@ -59,9 +59,11 @@ function M.open(content, opts)
 
   local win
   local function redraw()
-    local lines, cursor_row = content, nil
+    local lines, cursor_row ---@type wov.Line[], integer?
     if type(content) == "function" then
       lines, cursor_row = content()
+    else
+      lines = content
     end
     local max_w, count = M.render(buf, lines, default_ns)
     local width = opts.fixed_width and math.min(opts.fixed_width, vim.o.columns - 4)

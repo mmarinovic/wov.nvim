@@ -56,6 +56,7 @@ T.describe("progress", function()
     vim.fn.mkdir(vim.fn.fnamemodify(tmp, ":h"), "p")
     vim.fn.writefile({ "{not json" }, tmp)
     local notify = vim.notify
+    ---@diagnostic disable-next-line: duplicate-set-field
     vim.notify = function() end
     T.eq(progress.load(tmp).xp, 0)
     vim.notify = notify
@@ -75,7 +76,7 @@ T.describe("world", function()
   end)
   T.it("opens the boss after the learn quests", function()
     progress.set(progress.empty())
-    local z = content.get("meadows")
+    local z = assert(content.get("meadows"))
     T.eq(world.next_quest(z), 1)
     for qi, q in ipairs(z.quests) do
       if q.optional then
@@ -92,7 +93,7 @@ T.describe("world", function()
   end)
   T.it("does not complete a quest with unwon challenges", function()
     progress.set(progress.empty())
-    local z = content.get("meadows")
+    local z = assert(content.get("meadows"))
     progress.record(z.quests[1].challenges[1].id, { success = true, keys = 1, time = 1, par = 1 }, 2)
     world.on_quest_complete(z, 1)
     T.ok(not world.quest_done(z, 1))

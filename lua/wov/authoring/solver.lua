@@ -122,7 +122,7 @@ function M.solve(ch, motions)
       end
       sum = sum + d
       list[#list + 1] = seq
-      at = reached
+      at = assert(reached)
     end
     return sum, list
   end)

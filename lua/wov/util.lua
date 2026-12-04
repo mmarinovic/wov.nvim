@@ -96,6 +96,21 @@ function M.fmt_time(sec)
   return string.format("%d:%04.1f", math.floor(sec / 60), sec % 60)
 end
 
+--- Sorted copy of `list` without duplicates.
+---@param list string[]
+---@return string[]
+function M.uniq_sorted(list)
+  local seen, out = {}, {}
+  for _, v in ipairs(list) do
+    if not seen[v] then
+      seen[v] = true
+      out[#out + 1] = v
+    end
+  end
+  table.sort(out)
+  return out
+end
+
 --- A clock: time taken, or time left when there is a limit.
 ---@param sec number seconds elapsed
 ---@param limit? number seconds allowed

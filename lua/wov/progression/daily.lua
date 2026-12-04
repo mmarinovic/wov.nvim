@@ -23,8 +23,14 @@ M.COACH = {
 
 local function days_between(a, b)
   local function t(s)
-    local y, m, d = s:match("(%d+)-(%d+)-(%d+)")
-    return os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 })
+    local y, m, d = s:match("^(%d+)-(%d+)-(%d+)$")
+    assert(y, "not a YYYY-MM-DD day: " .. tostring(s))
+    return os.time({
+      year = tonumber(y) --[[@as integer]],
+      month = tonumber(m) --[[@as integer]],
+      day = tonumber(d) --[[@as integer]],
+      hour = 12,
+    })
   end
   return math.floor((t(b) - t(a)) / 86400 + 0.5)
 end

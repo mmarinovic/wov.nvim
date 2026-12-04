@@ -64,11 +64,14 @@ T.describe("daily", function()
     end
     local a = daily.pick(cands, {}, today)
     local b = daily.pick(cands, {}, today)
-    T.eq(vim.tbl_map(function(e)
-      return e.challenge.id
-    end, a), vim.tbl_map(function(e)
-      return e.challenge.id
-    end, b))
+    T.eq(
+      vim.tbl_map(function(e)
+        return e.challenge.id
+      end, a),
+      vim.tbl_map(function(e)
+        return e.challenge.id
+      end, b)
+    )
   end)
 end)
 

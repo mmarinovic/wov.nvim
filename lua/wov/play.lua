@@ -35,10 +35,13 @@ local function reward_text(n, zone, boss)
 end
 
 local function launch(items, opts)
-  session.start(items, vim.tbl_extend("keep", opts, {
-    on_result = world.on_result,
-    on_exit = M.map,
-  }))
+  session.start(
+    items,
+    vim.tbl_extend("keep", opts, {
+      on_result = world.on_result,
+      on_exit = M.map,
+    })
+  )
 end
 
 local function find_unlocked(zone_q)
@@ -48,7 +51,7 @@ local function find_unlocked(zone_q)
     return nil
   end
   if not world.zone_unlocked(zone) then
-    local prev = content.get(content.order[zone.num - 1])
+    local prev = assert(content.get(content.order[zone.num - 1]), "zone 1 is never locked")
     notify(string.format("%s is locked. Defeat %s first.", zone.name, prev.boss.name))
     return nil
   end
@@ -112,14 +115,13 @@ function M.talk(zone, at)
     pages = q.talk or {},
     offer = {
       title = boss and ("☠ " .. zone.boss.name) or q.name,
-      subtitle = boss and (zone.name .. " · boss")
-        or string.format(
-          "%s · quest %d of %d%s",
-          zone.name,
-          at,
-          #zone.quests,
-          q.optional and (" · " .. (q.kind or "optional") .. ", optional") or ""
-        ),
+      subtitle = boss and (zone.name .. " · boss") or string.format(
+        "%s · quest %d of %d%s",
+        zone.name,
+        at,
+        #zone.quests,
+        q.optional and (" · " .. (q.kind or "optional") .. ", optional") or ""
+      ),
       teach = q.teach or {},
       reward = reward_text(boss and 1 or #q.challenges, zone, boss),
     },
@@ -190,7 +192,7 @@ function M.daily()
         or "Every day, five drills. I pick the ones you're slowest or worst at. That's the job.",
       streak > 1 and string.format("You're on a %d-day streak. Don't break it now.", streak)
         or "Come back tomorrow and it becomes a streak. Streaks are how this sticks.",
-      "Today: " .. table.concat(vim.fn.uniq(vim.fn.sort(names)), ", ") .. ".",
+      "Today: " .. table.concat(util.uniq_sorted(names), ", ") .. ".",
     },
     offer = {
       title = "Daily drills",

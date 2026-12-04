@@ -22,7 +22,7 @@ local function check(ch, motions)
     return
   end
   local total, segs = solver.solve(ch, motions)
-  if total then
+  if total and segs then
     found[#found + 1] = { ch.id, #segs == 1 and segs[1] or segs, total }
   end
   local authored = ch.solution and util.count_keys(ch.solution) or -1

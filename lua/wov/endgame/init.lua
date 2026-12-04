@@ -161,8 +161,13 @@ local function play_raid(r, back)
     on_accept = function()
       local world = require("wov.progression.world")
       require("wov.session").start({
-        { challenge = r.challenge, ctx = { title = "Raid · " .. r.name, goal = "Make yours match the target" },
-          quest = "raid", raid = true, zone_num = #content.order + 1 },
+        {
+          challenge = r.challenge,
+          ctx = { title = "Raid · " .. r.name, goal = "Make yours match the target" },
+          quest = "raid",
+          raid = true,
+          zone_num = #content.order + 1,
+        },
       }, { title = "Raid · " .. r.name, on_result = world.on_result, on_exit = back })
     end,
     on_decline = back,
@@ -188,13 +193,20 @@ function M.rows()
   end
   rows[#rows + 1] = { heading = "The Forge", note = "build your own Neovim" }
   for _, q in ipairs(forge.list) do
-    rows[#rows + 1] = { kind = "forge", item = q, name = q.name,
-      status = forge.done(q.id) and { "✓ forged", "WovGood" } or { "", "WovMuted" }, xp = q.xp }
+    rows[#rows + 1] = {
+      kind = "forge",
+      item = q,
+      name = q.name,
+      status = forge.done(q.id) and { "✓ forged", "WovGood" } or { "", "WovMuted" },
+      xp = q.xp,
+    }
   end
   rows[#rows + 1] = { heading = "Raids", note = "long timed edits on whole files" }
   for _, r in ipairs(require("wov.endgame.raids").list) do
     local c = cs[r.challenge.id]
-    local status = c and (c.wins or 0) > 0 and { string.rep("★", c.stars or 1) .. "  best " .. (c.best_keys or "?") .. " keys", "WovStar" }
+    local status = c
+        and (c.wins or 0) > 0
+        and { string.rep("★", c.stars or 1) .. "  best " .. (c.best_keys or "?") .. " keys", "WovStar" }
       or { "par " .. r.challenge.par, "WovMuted" }
     rows[#rows + 1] = { kind = "raid", item = r, name = r.name, status = status }
   end
@@ -281,8 +293,14 @@ function M.open(on_back, force)
       end
     end
     add("")
-    add({ { "  j/k", "WovKey" }, { " choose   ", "WovMuted" }, { "⏎", "WovKey" }, { " open   ", "WovMuted" },
-      { "q", "WovKey" }, { " back", "WovMuted" } })
+    add({
+      { "  j/k", "WovKey" },
+      { " choose   ", "WovMuted" },
+      { "⏎", "WovKey" },
+      { " open   ", "WovMuted" },
+      { "q", "WovKey" },
+      { " back", "WovMuted" },
+    })
     add("")
     return lines, cursor_line
   end

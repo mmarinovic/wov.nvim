@@ -42,8 +42,8 @@ end
 
 --- Fresh window for a challenge: close everything else.
 function T.reset_windows()
-  pcall(vim.cmd, "silent! only!")
-  pcall(vim.cmd, "silent! tabonly!")
+  pcall(vim.api.nvim_command, "silent! only!")
+  pcall(vim.api.nvim_command, "silent! tabonly!")
   vim.cmd("enew!")
 end
 

@@ -52,7 +52,13 @@ function M.scenery(game)
   local code = ch.ft ~= "text"
   for r, line in ipairs(ch.start) do
     if not code then
-      vim.api.nvim_buf_set_extmark(game.buf, ns_scene, r - 1, 0, { end_col = #line, hl_group = "WovGround", priority = 50 })
+      vim.api.nvim_buf_set_extmark(
+        game.buf,
+        ns_scene,
+        r - 1,
+        0,
+        { end_col = #line, hl_group = "WovGround", priority = 50 }
+      )
     end
     local indent = #line:match("^ *")
     for _, b in ipairs(vim.str_utf_pos(line)) do
@@ -84,7 +90,13 @@ function M.targets(game)
     local len = char_len(line, col)
     if glyph and lantern_page then
       -- Code pages: light up the character itself and hang the lantern at EOL.
-      vim.api.nvim_buf_set_extmark(buf, ns, row, col, { end_col = col + math.max(len, 1), hl_group = group, priority = prio })
+      vim.api.nvim_buf_set_extmark(
+        buf,
+        ns,
+        row,
+        col,
+        { end_col = col + math.max(len, 1), hl_group = group, priority = prio }
+      )
       vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
         virt_text = { { "  " .. glyph, cur and "WovLantern" or "WovLanternNext" } },
         virt_text_pos = "eol",

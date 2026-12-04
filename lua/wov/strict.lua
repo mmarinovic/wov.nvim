@@ -11,8 +11,14 @@ M.limit = 3
 M.block = false
 
 local tracked = {
-  h = "h", j = "j", k = "k", l = "l",
-  ["<Left>"] = "h", ["<Down>"] = "j", ["<Up>"] = "k", ["<Right>"] = "l",
+  h = "h",
+  j = "j",
+  k = "k",
+  l = "l",
+  ["<Left>"] = "h",
+  ["<Down>"] = "j",
+  ["<Up>"] = "k",
+  ["<Right>"] = "l",
 }
 
 local state = { key = nil, n = 0, at = 0 }
@@ -21,7 +27,11 @@ local enabled = false
 --- A better motion for n presses of key (pure, tested).
 function M.suggest(key, n)
   if key == "j" or key == "k" then
-    return string.format("%d%s jumps there at once (relative numbers show the count), or use } and { for paragraphs.", n, key)
+    return string.format(
+      "%d%s jumps there at once (relative numbers show the count), or use } and { for paragraphs.",
+      n,
+      key
+    )
   end
   if key == "l" then
     return "w or e hops by words, f{char} lands on a letter, $ goes to the end."

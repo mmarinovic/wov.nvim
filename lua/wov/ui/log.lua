@@ -48,25 +48,44 @@ function M.open(on_close)
   local lvl, into, span = xp.level(d.xp)
   local full, empty = xp.bar(into, span, 20)
   add("")
-  add({ { "  Lv " .. lvl .. "  ", "WovTitle" }, { full, "WovXpFull" }, { empty, "WovXpEmpty" }, {
-    string.format("  %d xp total   ★ %d   streak %d (best %d)", d.xp, world.total_stars(), d.streak.count or 0, d.streak.best or 0),
-    "WovMuted",
-  } })
+  add({
+    { "  Lv " .. lvl .. "  ", "WovTitle" },
+    { full, "WovXpFull" },
+    { empty, "WovXpEmpty" },
+    {
+      string.format(
+        "  %d xp total   ★ %d   streak %d (best %d)",
+        d.xp,
+        world.total_stars(),
+        d.streak.count or 0,
+        d.streak.best or 0
+      ),
+      "WovMuted",
+    },
+  })
   add({ { "  Next: ", "WovMuted" }, { M.next_goal(), "WovGood" } })
   add("")
   for _, z in ipairs(content.zones()) do
     if world.zone_unlocked(z) then
       local got, max = world.stars_of(world.zone_ids(z))
-      add({ { string.format("  %2d ", z.num), "WovMuted" }, { util.pad(z.name, 24), "WovZone" }, {
-        string.format("★ %d/%d", got, max),
-        "WovStar",
-      }, { world.boss_beaten(z) and "   ☠ defeated" or "", "WovGood" } })
+      add({
+        { string.format("  %2d ", z.num), "WovMuted" },
+        { util.pad(z.name, 24), "WovZone" },
+        {
+          string.format("★ %d/%d", got, max),
+          "WovStar",
+        },
+        { world.boss_beaten(z) and "   ☠ defeated" or "", "WovGood" },
+      })
       for qi, q in ipairs(z.quests) do
         local ids = world.quest_ids(z, qi)
         local qg, qm = world.stars_of(ids)
         local bt = best_time(ids)
         add({
-          { "      " .. (world.quest_done(z, qi) and "✓ " or "· "), world.quest_done(z, qi) and "WovGood" or "WovMuted" },
+          {
+            "      " .. (world.quest_done(z, qi) and "✓ " or "· "),
+            world.quest_done(z, qi) and "WovGood" or "WovMuted",
+          },
           { util.pad(q.name .. (q.optional and " (" .. (q.kind or "optional") .. ")" or ""), 34) },
           { util.pad(string.format("★ %d/%d", qg, qm), 10), "WovStar" },
           { bt and ("best total " .. util.fmt_time(bt)) or "", "WovMuted" },
@@ -77,14 +96,24 @@ function M.open(on_close)
         { "      ☠ ", "WovBad" },
         { util.pad(z.boss.name, 34) },
         { util.pad(string.format("★ %d/3", bc and bc.stars or 0), 10), "WovStar" },
-        { bc and bc.best_time and ("best " .. util.fmt_time(bc.best_time) .. ", " .. bc.best_keys .. " keys") or "", "WovMuted" },
+        {
+          bc and bc.best_time and ("best " .. util.fmt_time(bc.best_time) .. ", " .. bc.best_keys .. " keys") or "",
+          "WovMuted",
+        },
       })
     else
-      add({ { string.format("  %2d ", z.num), "WovMuted" }, { util.pad(z.name, 24), "WovLocked" }, { "locked", "WovLocked" } })
+      add({
+        { string.format("  %2d ", z.num), "WovMuted" },
+        { util.pad(z.name, 24), "WovLocked" },
+        { "locked", "WovLocked" },
+      })
     end
   end
   add("")
-  add({ { "  Achievements ", "WovTitle" }, { string.format("%d/%d", vim.tbl_count(d.achievements), #achievements.list), "WovMuted" } })
+  add({
+    { "  Achievements ", "WovTitle" },
+    { string.format("%d/%d", vim.tbl_count(d.achievements), #achievements.list), "WovMuted" },
+  })
   for _, a in ipairs(achievements.list) do
     local got = d.achievements[a.id]
     add({

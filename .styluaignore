@@ -1,0 +1,4 @@
+# Hand-laid-out data: challenges, raids and achievements read best as written.
+lua/wov/content/
+lua/wov/endgame/raids.lua
+lua/wov/progression/achievements.lua

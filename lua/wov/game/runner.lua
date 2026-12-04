@@ -14,9 +14,17 @@ local util = require("wov.util")
 local M = {}
 
 local MOUSE_KEYS = {
-  "<LeftMouse>", "<2-LeftMouse>", "<3-LeftMouse>", "<LeftDrag>", "<LeftRelease>",
-  "<RightMouse>", "<MiddleMouse>", "<ScrollWheelUp>", "<ScrollWheelDown>",
-  "<ScrollWheelLeft>", "<ScrollWheelRight>",
+  "<LeftMouse>",
+  "<2-LeftMouse>",
+  "<3-LeftMouse>",
+  "<LeftDrag>",
+  "<LeftRelease>",
+  "<RightMouse>",
+  "<MiddleMouse>",
+  "<ScrollWheelUp>",
+  "<ScrollWheelDown>",
+  "<ScrollWheelLeft>",
+  "<ScrollWheelRight>",
 }
 
 ---@class wov.GameCtx
@@ -86,13 +94,14 @@ function Game:allowed_skills()
   return out
 end
 
---- Make every key in `lhs_list` flash `message(lhs)` instead of acting.
-function Game:block(modes_of, lhs_list, message)
-  for _, lhs in ipairs(lhs_list) do
-    vim.keymap.set(modes_of(lhs), lhs, function()
-      self:flash((self.ctx.forbid_notes or {})[lhs] or message(lhs))
-    end, { buffer = self.buf, nowait = true })
-  end
+--- Make `lhs` flash a message instead of acting.
+---@param lhs string
+---@param modes string|string[]
+---@param message string shown unless the zone has a friendlier note for `lhs`
+function Game:block(lhs, modes, message)
+  vim.keymap.set(modes, lhs, function()
+    self:flash((self.ctx.forbid_notes or {})[lhs] or message)
+  end, { buffer = self.buf, nowait = true })
 end
 
 --- Put the challenge into window `win` (and a target split for edits).
@@ -112,18 +121,15 @@ function Game:mount(win)
   for _, lhs in ipairs(MOUSE_KEYS) do
     vim.keymap.set({ "n", "x", "o", "i" }, lhs, "<Nop>", { buffer = self.buf })
   end
-  self:block(function(lhs)
-    return lhs:sub(1, 1) == "<" and { "n", "x", "o", "i" } or { "n", "x", "o" }
-  end, self:forbidden(), function(lhs)
-    return lhs .. " is not allowed here"
-  end)
+  for _, lhs in ipairs(self:forbidden()) do
+    local modes = lhs:sub(1, 1) == "<" and { "n", "x", "o", "i" } or { "n", "x", "o" }
+    self:block(lhs, modes, lhs .. " is not allowed here")
+  end
   -- Keys blocked in normal mode only: the visual-mode quests block d, c, y
   -- and friends so you select first, while v...d still works.
-  self:block(function()
-    return "n"
-  end, ch.forbid_normal or {}, function(lhs)
-    return lhs .. " is blocked here: select with v or V first"
-  end)
+  for _, lhs in ipairs(ch.forbid_normal or {}) do
+    self:block(lhs, "n", lhs .. " is blocked here: select with v or V first")
+  end
 
   if ch.kind == "edit" then
     self.tbuf = buffer.create(ch.target, ch.ft, { modifiable = false })

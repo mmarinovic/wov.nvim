@@ -9,6 +9,7 @@
 Walk through eleven zones, talk to quest givers, light lanterns with `h j k l`, beat bosses,<br>
 earn XP and stars, and keep sharp with daily drills and keystroke golf.
 
+[![CI](https://github.com/mmarinovic/wov.nvim/actions/workflows/ci.yml/badge.svg)](https://github.com/mmarinovic/wov.nvim/actions/workflows/ci.yml)
 ![Neovim 0.10+](https://img.shields.io/badge/Neovim-0.10%2B-57A143?logo=neovim&logoColor=white)
 ![Lua](https://img.shields.io/badge/Made%20with-Lua-2C2D72?logo=lua&logoColor=white)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-e0af68)
@@ -203,8 +204,15 @@ return { dir = "~/path/to/wov.nvim", cmd = "WoV", opts = {} }
 ```sh
 make test                 # all tests, headless
 make test-only F=wordwood # tests whose name contains "wordwood"
-make lint                 # luacheck and stylua --check, if installed
+make lint                 # stylua --check and luacheck
+make typecheck            # lua-language-server against Neovim's own API
+make check                # all of the above, as CI runs it
+make format               # format with stylua
 ```
+
+The tools: `brew install stylua luacheck lua-language-server`. CI runs the tests on Neovim
+0.10, stable and nightly. Challenge data in `lua/wov/content/` is laid out by hand and skipped
+by the formatter.
 
 The most important test replays every challenge (quests, bosses, the Arena, and side quests over
 several seeds) from its `solution` keys in a clean headless Neovim. It checks that the result

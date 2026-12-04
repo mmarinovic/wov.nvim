@@ -1,19 +1,27 @@
 NVIM ?= nvim
+LUA_DIRS := lua tests plugin scripts
 
-.PHONY: test lint fmt check
+.PHONY: test test-only lint format typecheck check
 
+# All tests, headless.
 test:
 	$(NVIM) --headless -u tests/minimal_init.lua -c "lua require('helpers').run()"
 
-# Run a subset: make test-only F=wordwood
+# A subset: make test-only F=wordwood
 test-only:
 	WOV_TEST_FILTER="$(F)" $(NVIM) --headless -u tests/minimal_init.lua -c "lua require('helpers').run()"
 
+# Style and static checks. The tools are required:
+#   brew install stylua luacheck lua-language-server
 lint:
-	@command -v luacheck >/dev/null && luacheck lua tests plugin || echo "luacheck not installed, skipping"
-	@command -v stylua >/dev/null && stylua --check lua tests plugin || echo "stylua not installed, skipping"
+	stylua --check $(LUA_DIRS)
+	luacheck -q $(LUA_DIRS)
 
-fmt:
-	stylua lua tests plugin
+format:
+	stylua $(LUA_DIRS)
 
-check: lint test
+# Type check against Neovim's own Lua API (scripts/typecheck.sh finds $VIMRUNTIME).
+typecheck:
+	NVIM=$(NVIM) sh scripts/typecheck.sh
+
+check: lint typecheck test

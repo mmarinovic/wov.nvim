@@ -63,7 +63,7 @@ function M.differ_ends(a, b)
 end
 
 --- Build a move challenge and let the solver set solution and par.
----@param spec { id: string, ft?: string, lines: string[], cursor: integer[], targets: integer[][], motions: string[], counts?: boolean, forbid?: string[], hint?: string, goal?: string, time_limit?: number, slack?: integer }
+---@param spec { id: string, ft?: string, lines: string[], cursor: integer[], targets: integer[][], motions: string[], counts?: boolean, forbid?: string[], forbid_normal?: string[], hint?: string, goal?: string, time_limit?: number, slack?: integer }
 function M.move(spec)
   local ch = {
     id = spec.id,
@@ -81,7 +81,7 @@ function M.move(spec)
     time_limit = spec.time_limit,
   }
   local total, segs = solver.solve(ch, solver.expand(spec.motions, spec.counts))
-  if not total then
+  if not total or not segs then
     return nil
   end
   ch.solution = #segs == 1 and segs[1] or segs
@@ -90,7 +90,7 @@ function M.move(spec)
 end
 
 --- Edit challenge with a known solution.
----@param spec { id: string, ft?: string, lines: string[], cursor: integer[], want: string[], solution: string, par?: integer, hint?: string, goal?: string, forbid?: string[], time_limit?: number }
+---@param spec { id: string, ft?: string, lines: string[], cursor: integer[], want: string[], solution: string|string[], par?: integer, hint?: string, goal?: string, forbid?: string[], forbid_normal?: string[], time_limit?: number }
 function M.edit(spec)
   return {
     id = spec.id,

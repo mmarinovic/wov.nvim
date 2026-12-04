@@ -73,6 +73,10 @@ end
 ---@field forbid_normal? string[] keys blocked in normal mode only
 ---@field time_limit? number
 ---@field time? number seconds for the "fast" star
+---@field dynamic? boolean the target is a motion, resolved when mounted
+---@field topline? integer first visible line at the start
+---@field scrolloff? integer 'scrolloff' while playing
+---@field mark? "highlight" light up the target character itself (code pages)
 
 local function build(kind, spec, lines, cursor, target)
   return {

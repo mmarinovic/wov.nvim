@@ -20,8 +20,18 @@ function M.setup(opts)
 end
 
 for _, name in ipairs({
-  "map", "play", "boss", "side", "daily", "arena", "log", "endgame", "talk",
-  "quest_items", "start_quest", "start_boss",
+  "map",
+  "play",
+  "boss",
+  "side",
+  "daily",
+  "arena",
+  "log",
+  "endgame",
+  "talk",
+  "quest_items",
+  "start_quest",
+  "start_boss",
 }) do
   M[name] = function(...)
     return play()[name](...)
