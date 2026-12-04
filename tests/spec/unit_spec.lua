@@ -58,3 +58,27 @@ T.describe("strict", function()
     T.eq(vim.api.nvim_win_get_cursor(0)[1], 4)
   end)
 end)
+
+T.describe("glossary", function()
+  local glossary = require("wov.glossary")
+  T.it("describes every key a zone lists, short enough for the quest panel", function()
+    local content = require("wov.content")
+    for _, id in ipairs(content.order) do
+      local zone = content.get(id)
+      for _, key in ipairs(zone and glossary.split(zone.skills) or {}) do
+        local desc = glossary.describe(key)
+        T.ok(desc, id .. ": no description for " .. key)
+        T.ok(vim.api.nvim_strwidth(desc) <= 23, key .. ": description too long for the panel")
+      end
+    end
+  end)
+end)
+
+T.describe("quest panel keys", function()
+  T.it("leaves out keys the challenge blocks", function()
+    local runner = require("wov.game.runner")
+    local g = runner.new({ id = "x", kind = "move", start = { "a" }, target = { 1, 0 }, cursor = { 1, 0 }, par = 1, forbid = { "F", "d" } },
+      { skills = "0 ^ $  f F  dw 3w" })
+    T.eq(g:allowed_skills(), { "0", "^", "$", "f", "3w" })
+  end)
+end)

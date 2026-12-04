@@ -2,6 +2,10 @@ local M = {}
 
 local groups = {
   WovTarget = { fg = "#1a1b26", bg = "#e0af68", bold = true },
+  -- The player's cursor during a challenge: cyan, so it never looks like the
+  -- orange goal. Needs a terminal that lets Neovim colour the cursor.
+  WovCursor = { fg = "#1a1b26", bg = "#7dcfff" },
+  WovGoalLabel = { fg = "#e0af68", italic = true },
   WovTargetNext = { fg = "#e0af68", underline = true },
   WovBackdrop = { link = "Normal" },
   WovLantern = { fg = "#e0af68", bold = true },

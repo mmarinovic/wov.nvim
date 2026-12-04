@@ -3,6 +3,7 @@
 local buffer = require("wov.game.buffer")
 local diff = require("wov.game.diff")
 local float = require("wov.ui.float")
+local glossary = require("wov.glossary")
 local keys = require("wov.game.keys")
 local util = require("wov.util")
 
@@ -61,6 +62,25 @@ end
 
 function Game:forbidden()
   return util.concat(self.ctx.forbid or {}, self.ch.forbid or {})
+end
+
+--- The zone's keys minus the ones this challenge blocks, so the panel never
+--- suggests a key that would only flash "not allowed". A key is blocked when
+--- it, or its first key after any count (d in dw), is forbidden.
+---@return string[]
+function Game:allowed_skills()
+  local blocked = {}
+  for _, k in ipairs(self:forbidden()) do
+    blocked[k] = true
+  end
+  local out = {}
+  for _, key in ipairs(glossary.split(self.ctx.skills or "")) do
+    local first = util.tokenize((key:gsub("^%d+", "")))[1]
+    if not (blocked[key] or blocked[first]) then
+      out[#out + 1] = key
+    end
+  end
+  return out
 end
 
 --- Put the challenge into window `win` (and a target split for edits).
@@ -216,6 +236,15 @@ function Game:render()
         priority = prio,
       })
     end
+    -- Name the goal at the end of its line, so it can't be confused with the
+    -- cursor (code pages already hang a lantern there).
+    if cur and not (glyph and self.ch.mark == "highlight") then
+      vim.api.nvim_buf_set_extmark(self.buf, ns, t[1] - 1, 0, {
+        virt_text = { { "  ◂ goal", "WovGoalLabel" } },
+        virt_text_pos = "eol",
+        priority = prio,
+      })
+    end
   end
 end
 
@@ -323,19 +352,22 @@ local ns_panel = vim.api.nvim_create_namespace("wov_panel")
 --- far along you are, keys against par. The winbar says the same in one line;
 --- this is the version you can read at a glance.
 function Game:panel()
-  if self.ch.kind ~= "move" or not (self.win and vim.api.nvim_win_is_valid(self.win)) then
+  if not (self.win and vim.api.nvim_win_is_valid(self.win)) then
     return
   end
   local ch, ctx = self.ch, self.ctx
+  local move = ch.kind == "move"
   local width = vim.api.nvim_win_get_width(self.win)
+  local height = vim.api.nvim_win_get_height(self.win)
   local inner = 34
-  -- Only where it can't cover the page (the number column is about 6 wide).
-  if width < (self.max_line_width or 0) + 6 + inner + 4 then
+  -- Moves: top right, only where it can't cover the page (the number column
+  -- is about 6 wide). Edits sit beside the target split, so the panel goes
+  -- under the text instead, where short edit buffers leave room.
+  if move and width < (self.max_line_width or 0) + 6 + inner + 4 or not move and width < inner + 2 then
     self:close_panel()
     return
   end
   local n = self.counter and self.counter.count or 0
-  local got, total = math.min(self.ti - 1, #self.targets), #self.targets
   local quest = (ctx.title or ch.id):match("· (.+)$") or ctx.title or ch.id
   local lines = {}
   local function add(l)
@@ -353,18 +385,44 @@ function Game:panel()
   end
   add("")
   para(ch.goal or ctx.goal or "Reach the highlighted spot")
-  add("")
-  local glyph, nextg = ctx.glyph or "◆", ctx.glyph_next or "◇"
-  local row = {}
-  for i = 1, total do
-    row[#row + 1] = i <= got and "✓" or (i == got + 1 and glyph or nextg)
+  if ch.hint then
+    add("")
+    para("Tip: " .. ch.hint, "WovKey")
   end
-  add({ { " lanterns ", "WovMuted" }, { table.concat(row, " "), "WovLantern" }, { "   " .. got .. " of " .. total, "WovHudKeys" } })
+  add("")
+  if move then
+    local got, total = math.min(self.ti - 1, #self.targets), #self.targets
+    local glyph, nextg = ctx.glyph or "◆", ctx.glyph_next or "◇"
+    local row = {}
+    for i = 1, total do
+      row[#row + 1] = i <= got and "✓" or (i == got + 1 and glyph or nextg)
+    end
+    add({ { " lanterns ", "WovMuted" }, { table.concat(row, " "), "WovLantern" }, { "   " .. got .. " of " .. total, "WovHudKeys" } })
+  end
   local over = n > ch.par
   add({ { " keys     ", "WovMuted" }, { tostring(n), over and "WovHudOver" or "WovHudKeys" }, { " / par " .. ch.par, "WovMuted" } })
   add({ { " time     ", "WovMuted" }, { fmt_clock(self:elapsed(), ch.time_limit), "WovMuted" } })
-  if ctx.skills then
-    add({ { " use      ", "WovMuted" }, { ctx.skills, "WovKey" } })
+  -- One row per key with what it does, when the window is tall enough for it.
+  local skills = self:allowed_skills()
+  -- Room left for the panel: the whole window for moves, below the text for edits.
+  local room = move and height or height - vim.api.nvim_buf_line_count(self.buf) - 1
+  if #skills > 0 and #lines + #skills + 8 <= room then
+    add("")
+    add({ { " keys you can use", "WovMuted" } })
+    for _, key in ipairs(skills) do
+      local desc = glossary.describe(key) or ""
+      add({ { "  " .. util.pad(key, 8), "WovKey" }, { desc, "WovMuted" } })
+    end
+    add("")
+  elseif #skills > 0 then
+    for i, l in ipairs(util.wrap(table.concat(skills, " "), inner - 11)) do
+      add({ { i == 1 and " use      " or "          ", "WovMuted" }, { l, "WovKey" } })
+    end
+  end
+  if move then
+    add({ { " you      ", "WovMuted" }, { " ", "WovCursor" }, { "   goal ", "WovMuted" }, { " ", "WovTarget" } })
+  else
+    add({ { " done     ", "WovMuted" }, { "<Esc>", "WovKey" }, { " when it matches", "WovMuted" } })
   end
   add({ { " map      ", "WovMuted" }, { ":WoV", "WovKey" }, { "  (ends quest)", "WovMuted" } })
   if self.flash_msg and util.now() < (self.flash_until or 0) then
@@ -376,13 +434,17 @@ function Game:panel()
     self.pbuf = vim.api.nvim_create_buf(false, true)
     vim.bo[self.pbuf].bufhidden = "wipe"
   end
+  if not move and #lines + 2 > room then
+    self:close_panel()
+    return
+  end
   float.render(self.pbuf, lines, ns_panel)
   local cfg = {
     relative = "win",
     win = self.win,
-    anchor = "NE",
-    row = 0,
-    col = width - 1,
+    anchor = move and "NE" or "SW",
+    row = move and 0 or height,
+    col = move and width - 1 or 0,
     width = inner,
     height = #lines,
   }

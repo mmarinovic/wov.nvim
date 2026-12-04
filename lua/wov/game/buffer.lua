@@ -66,6 +66,8 @@ local global_defaults = {
   joinspaces = false,
   clipboard = "",
   timeoutlen = 1000,
+  -- A cyan cursor, so it can't be mistaken for the orange goal.
+  guicursor = "n-v-c-sm:block-WovCursor,i-ci-ve:ver25-WovCursor,r-cr-o:hor20-WovCursor",
 }
 
 local saved = nil
