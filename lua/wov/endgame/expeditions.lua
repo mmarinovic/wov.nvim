@@ -129,7 +129,7 @@ end
 M.by_id = by_id
 
 local function store()
-  local d = require("wov.progress").get()
+  local d = require("wov.progression.progress").get()
   d.endgame = d.endgame or {}
   d.endgame.expeditions = d.endgame.expeditions or {}
   return d.endgame.expeditions
@@ -149,7 +149,7 @@ local function save_soon()
   save_timer = save_timer or vim.uv.new_timer()
   save_timer:stop()
   save_timer:start(2000, 0, vim.schedule_wrap(function()
-    require("wov.progress").save()
+    require("wov.progression.progress").save()
   end))
 end
 
@@ -162,13 +162,13 @@ function M.bump(event, n, set)
     if e.event == event and st and not st.done then
       st.count = math.min(e.goal, set and n or (st.count or 0) + (n or 1))
       if st.count >= e.goal then
-        st.done = require("wov.progress").today()
+        st.done = require("wov.progression.progress").today()
         local endgame = require("wov.endgame")
         local msg = endgame.award(e.xp)
         vim.schedule(function()
           vim.notify(string.format("WoV: Expedition complete: %s! +%d xp%s", e.name, e.xp, msg), vim.log.levels.INFO)
         end)
-        require("wov.progress").save()
+        require("wov.progression.progress").save()
       else
         save_soon()
       end
@@ -179,15 +179,15 @@ end
 function M.accept(id)
   local s = store()
   if not s[id] then
-    s[id] = { count = 0, accepted = require("wov.progress").today() }
-    require("wov.progress").save()
+    s[id] = { count = 0, accepted = require("wov.progression.progress").today() }
+    require("wov.progression.progress").save()
   end
   M.start()
 end
 
 function M.abandon(id)
   store()[id] = nil
-  require("wov.progress").save()
+  require("wov.progression.progress").save()
 end
 
 --- Accepted and unfinished expeditions.

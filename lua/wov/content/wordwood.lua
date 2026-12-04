@@ -3,8 +3,8 @@
 --   nvim --headless -u tests/minimal_init.lua -l scripts/solve.lua wordwood --write
 -- after changing any text here.
 
-local D = require("wov.dsl")
-local gen = require("wov.gen")
+local D = require("wov.authoring.dsl")
+local gen = require("wov.authoring.gen")
 local prose = require("wov.content.prose")
 local util = require("wov.util")
 

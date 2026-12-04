@@ -210,7 +210,7 @@ several seeds) from its `solution` keys in a clean headless Neovim. It checks th
 matches the target, that the solution fits within par, and that the live key counter agrees
 with the count.
 
-Authoring a zone: see `lua/wov/content/*.lua` and `lua/wov/dsl.lua`. Write the text with `▮`
+Authoring a zone: see `lua/wov/content/*.lua` and `lua/wov/authoring/dsl.lua`. Write the text with `▮`
 for the cursor and `◎` for move targets, then let the solver find optimal paths so par stays
 honest:
 

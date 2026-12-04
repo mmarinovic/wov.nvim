@@ -5,10 +5,10 @@
 -- ("3fa") cover longer repeats. Hand-written solutions may use `;` across
 -- targets; those pars are worked out by hand and noted next to them.
 
-local D = require("wov.dsl")
-local gen = require("wov.gen")
+local D = require("wov.authoring.dsl")
+local gen = require("wov.authoring.gen")
 local prose = require("wov.content.prose")
-local solver = require("wov.solver")
+local solver = require("wov.authoring.solver")
 local util = require("wov.util")
 
 local WORD_KEYS = { "w", "b", "e", "W", "B", "E", "ge", "gE" }

@@ -7,8 +7,8 @@
 -- honest. Everywhere else par is the fewest keys with anything allowed
 -- except : (so :t and :m don't do the copying for you).
 
-local D = require("wov.dsl")
-local gen = require("wov.gen")
+local D = require("wov.authoring.dsl")
+local gen = require("wov.authoring.gen")
 local prose = require("wov.content.prose")
 local util = require("wov.util")
 

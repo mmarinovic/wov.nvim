@@ -7,8 +7,8 @@
 -- insert-mode shortcuts that would type text for you (completion, <C-a>,
 -- <C-r>, <C-y>, <C-e>) and repeats (. and counted inserts of copied text).
 
-local D = require("wov.dsl")
-local gen = require("wov.gen")
+local D = require("wov.authoring.dsl")
+local gen = require("wov.authoring.gen")
 local prose = require("wov.content.prose")
 local util = require("wov.util")
 

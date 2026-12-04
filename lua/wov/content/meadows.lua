@@ -3,11 +3,11 @@
 -- move through the text you will read every day. Every visit picks three
 -- pages and lays a random number of lanterns on them, so a quest never plays
 -- the same way twice. The fixed-seed `challenges` are what the tests replay.
--- Par comes from wov.hjkl, an exact solver that models how j and k clamp to
+-- Par comes from wov.authoring.hjkl, an exact solver that models how j and k clamp to
 -- short lines and remember the wanted column.
 
-local D = require("wov.dsl")
-local hjkl = require("wov.hjkl")
+local D = require("wov.authoring.dsl")
+local hjkl = require("wov.authoring.hjkl")
 local pages = require("wov.content.meadows_pages")
 local util = require("wov.util")
 

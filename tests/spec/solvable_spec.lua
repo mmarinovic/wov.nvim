@@ -1,7 +1,7 @@
 -- The most important test: every challenge can be solved with its own
 -- solution, in no more keys than par.
 
-local T = require("wov.test")
+local T = require("helpers")
 local content = require("wov.content")
 local util = require("wov.util")
 
@@ -124,7 +124,7 @@ T.describe("fresh quests", function()
 end)
 
 T.describe("arena", function()
-  local arena = require("wov.arena")
+  local arena = require("wov.content.arena")
   T.it("has at least 20 holes", function()
     T.ok(#arena.holes >= 20)
   end)

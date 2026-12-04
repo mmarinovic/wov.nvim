@@ -5,8 +5,8 @@
 -- usual rivals are `.` passes and `:%s` from zone 9; where a rival ties the
 -- macro, the note says so.
 
-local D = require("wov.dsl")
-local gen = require("wov.gen")
+local D = require("wov.authoring.dsl")
+local gen = require("wov.authoring.gen")
 
 local e = D.e
 

@@ -4,8 +4,8 @@ local content = require("wov.content")
 local dialog = require("wov.ui.dialog")
 local session = require("wov.session")
 local util = require("wov.util")
-local world = require("wov.world")
-local xp = require("wov.xp")
+local world = require("wov.progression.world")
+local xp = require("wov.progression.xp")
 
 local M = {}
 
@@ -172,7 +172,7 @@ end
 
 --- The daily quest: five challenges from your weakest spots.
 function M.daily()
-  local daily = require("wov.daily")
+  local daily = require("wov.progression.daily")
   local entries, state = daily.today(world.zone_unlocked)
   if #entries == 0 then
     return notify("nothing to practise yet. Play a quest first.")
@@ -182,7 +182,7 @@ function M.daily()
     local q = e.zone.quests[e.quest]
     names[#names + 1] = q and q.name or e.zone.name
   end
-  local streak = require("wov.progress").get().streak.count or 0
+  local streak = require("wov.progression.progress").get().streak.count or 0
   dialog.show({
     giver = daily.COACH,
     pages = {
@@ -220,7 +220,7 @@ end
 
 --- The Arena: golf holes, fewest keys wins.
 function M.arena(which)
-  local arena = require("wov.arena")
+  local arena = require("wov.content.arena")
   local function start(holes, title)
     local items = {}
     for _, ch in ipairs(holes) do
@@ -235,7 +235,7 @@ function M.arena(which)
   if which == "random" then
     return start(vim.list_slice(util.shuffle(arena.holes), 1, 5), "Arena · five random holes")
   end
-  local cs = require("wov.progress").get().challenges
+  local cs = require("wov.progression.progress").get().challenges
   local entries = { { label = "⚂ Five random holes", random = true } }
   for _, ch in ipairs(arena.holes) do
     local best = cs[ch.id] and cs[ch.id].best_keys

@@ -3,11 +3,11 @@ NVIM ?= nvim
 .PHONY: test lint fmt check
 
 test:
-	$(NVIM) --headless -u tests/minimal_init.lua -c "lua require('wov.test').run()"
+	$(NVIM) --headless -u tests/minimal_init.lua -c "lua require('helpers').run()"
 
 # Run a subset: make test-only F=wordwood
 test-only:
-	WOV_TEST_FILTER="$(F)" $(NVIM) --headless -u tests/minimal_init.lua -c "lua require('wov.test').run()"
+	WOV_TEST_FILTER="$(F)" $(NVIM) --headless -u tests/minimal_init.lua -c "lua require('helpers').run()"
 
 lint:
 	@command -v luacheck >/dev/null && luacheck lua tests plugin || echo "luacheck not installed, skipping"

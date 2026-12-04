@@ -2,8 +2,8 @@
 -- slowest or worst at, with spacing so old weak spots come back around.
 
 local content = require("wov.content")
-local progress = require("wov.progress")
-local scoring = require("wov.scoring")
+local progress = require("wov.progression.progress")
+local scoring = require("wov.progression.scoring")
 local util = require("wov.util")
 
 local M = {}

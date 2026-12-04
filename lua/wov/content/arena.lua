@@ -1,7 +1,7 @@
 -- The Arena: golf. Start text, target text, fewest keys wins. Every trick is
 -- allowed. Par is our best known solution; beat it and brag.
 
-local D = require("wov.dsl")
+local D = require("wov.authoring.dsl")
 
 local M = {}
 

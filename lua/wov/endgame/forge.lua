@@ -141,7 +141,7 @@ end
 M.by_id = by_id
 
 local function store()
-  local d = require("wov.progress").get()
+  local d = require("wov.progression.progress").get()
   d.endgame = d.endgame or {}
   d.endgame.forge = d.endgame.forge or {}
   return d.endgame.forge
@@ -166,9 +166,9 @@ function M.try(id)
   if not ok then
     return false, why or "Not yet."
   end
-  store()[id] = require("wov.progress").today()
+  store()[id] = require("wov.progression.progress").today()
   local extra = require("wov.endgame").award(q.xp)
-  require("wov.progress").save()
+  require("wov.progression.progress").save()
   return true, string.format("Forged: %s! +%d xp%s", q.name, q.xp, extra)
 end
 

@@ -4,9 +4,9 @@
 
 local content = require("wov.content")
 local float = require("wov.ui.float")
-local progress = require("wov.progress")
+local progress = require("wov.progression.progress")
 local util = require("wov.util")
-local xp = require("wov.xp")
+local xp = require("wov.progression.xp")
 
 local M = {}
 
@@ -159,7 +159,7 @@ local function play_raid(r, back)
       accept_label = "Enter the raid",
     },
     on_accept = function()
-      local world = require("wov.world")
+      local world = require("wov.progression.world")
       require("wov.session").start({
         { challenge = r.challenge, ctx = { title = "Raid · " .. r.name, goal = "Make yours match the target" },
           quest = "raid", raid = true, zone_num = #content.order + 1 },

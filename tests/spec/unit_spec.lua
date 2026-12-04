@@ -1,7 +1,7 @@
-local T = require("wov.test")
+local T = require("helpers")
 local util = require("wov.util")
-local scoring = require("wov.scoring")
-local dsl = require("wov.dsl")
+local scoring = require("wov.progression.scoring")
+local dsl = require("wov.authoring.dsl")
 
 T.describe("util.tokenize", function()
   T.it("counts plain keys and <...> notation as one key each", function()

@@ -1,8 +1,8 @@
 -- World rules: unlocking, quest completion, recording results and XP.
 
 local content = require("wov.content")
-local progress = require("wov.progress")
-local xp = require("wov.xp")
+local progress = require("wov.progression.progress")
+local xp = require("wov.progression.xp")
 
 local M = {}
 
@@ -93,7 +93,7 @@ end
 --- Hooks run after each result (achievements plug in here).
 M.result_hooks = {
   function(...)
-    return require("wov.achievements").hook(...)
+    return require("wov.progression.achievements").hook(...)
   end,
 }
 

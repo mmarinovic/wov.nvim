@@ -1,7 +1,7 @@
-local T = require("wov.test")
-local daily = require("wov.daily")
-local progress = require("wov.progress")
-local achievements = require("wov.achievements")
+local T = require("helpers")
+local daily = require("wov.progression.daily")
+local progress = require("wov.progression.progress")
+local achievements = require("wov.progression.achievements")
 
 local function entry(id, zone, quest, par)
   return { challenge = { id = id, par = par or 4 }, zone = { id = zone }, quest = quest or 1 }

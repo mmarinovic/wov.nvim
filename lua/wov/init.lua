@@ -13,7 +13,7 @@ end
 function M.setup(opts)
   M.config = vim.tbl_deep_extend("force", M.config, opts or {})
   local strict_opts = type(M.config.strict) == "table" and M.config.strict or {}
-  if M.config.strict or require("wov.progress").get().strict then
+  if M.config.strict or require("wov.progression.progress").get().strict then
     require("wov.strict").enable(strict_opts)
   end
   require("wov.endgame").setup()
@@ -36,7 +36,7 @@ end
 function M.reset()
   vim.ui.input({ prompt = "Reset all World of Vim progress? Type yes: " }, function(answer)
     if answer == "yes" then
-      require("wov.progress").reset()
+      require("wov.progression.progress").reset()
       vim.notify("WoV: progress reset. Back to the forest edge.")
     end
   end)

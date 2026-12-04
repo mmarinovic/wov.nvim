@@ -89,7 +89,7 @@ function M.toggle(opts)
   else
     M.enable(opts)
   end
-  local progress = require("wov.progress")
+  local progress = require("wov.progression.progress")
   progress.get().strict = enabled
   progress.save()
   vim.notify("WoV: strict mode " .. (enabled and "on" or "off"))

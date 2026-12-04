@@ -1,6 +1,6 @@
 -- Helper for floating windows built from highlighted chunks.
 
-local hl = require("wov.hl")
+local hl = require("wov.ui.hl")
 local util = require("wov.util")
 
 local M = {}

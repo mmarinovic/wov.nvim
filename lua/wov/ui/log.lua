@@ -1,13 +1,13 @@
 -- :WoV log: the quest log. Zones and quests with stars and best times, the
 -- next goal, and achievements.
 
-local achievements = require("wov.achievements")
+local achievements = require("wov.progression.achievements")
 local content = require("wov.content")
 local float = require("wov.ui.float")
-local progress = require("wov.progress")
+local progress = require("wov.progression.progress")
 local util = require("wov.util")
-local world = require("wov.world")
-local xp = require("wov.xp")
+local world = require("wov.progression.world")
+local xp = require("wov.progression.xp")
 
 local M = {}
 

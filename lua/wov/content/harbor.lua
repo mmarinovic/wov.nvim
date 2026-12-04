@@ -12,8 +12,8 @@
 -- "* then :%s//new/" trick (an empty pattern reuses the last search), and
 -- plain edits with cw.
 
-local D = require("wov.dsl")
-local gen = require("wov.gen")
+local D = require("wov.authoring.dsl")
+local gen = require("wov.authoring.gen")
 local prose = require("wov.content.prose")
 local util = require("wov.util")
 

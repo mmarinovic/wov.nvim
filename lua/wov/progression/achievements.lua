@@ -1,8 +1,8 @@
 -- Achievements. Each has a check run after every result; unlocked ones are
 -- stored with the day they were earned.
 
-local progress = require("wov.progress")
-local xp = require("wov.xp")
+local progress = require("wov.progression.progress")
+local xp = require("wov.progression.xp")
 
 local M = {}
 

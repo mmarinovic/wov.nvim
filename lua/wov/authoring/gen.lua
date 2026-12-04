@@ -2,7 +2,7 @@
 -- function and returns challenges whose solution and par come either from
 -- construction (edits) or from the solver (moves).
 
-local solver = require("wov.solver")
+local solver = require("wov.authoring.solver")
 local util = require("wov.util")
 
 local M = {}

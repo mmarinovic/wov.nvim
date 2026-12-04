@@ -3,8 +3,8 @@
 -- Pars are worked out by hand against every key taught in zones 1-9 (and the
 -- obvious `:s` alternatives from zone 9); notes sit next to the tricky ones.
 
-local D = require("wov.dsl")
-local gen = require("wov.gen")
+local D = require("wov.authoring.dsl")
+local gen = require("wov.authoring.gen")
 local prose = require("wov.content.prose")
 
 local e = D.e

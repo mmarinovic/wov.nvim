@@ -3,7 +3,7 @@
 
 local T = {}
 
-local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
+local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
 T.root = root
 
 local cases = {}
@@ -60,7 +60,7 @@ function T.play_solution(ch, ctx)
   local err
   for i, seg in ipairs(segments) do
     T._mode = nil
-    local ok, e = pcall(feed, seg .. "<Cmd>lua require('wov.test')._mode = vim.api.nvim_get_mode().mode<CR>")
+    local ok, e = pcall(feed, seg .. "<Cmd>lua require('helpers')._mode = vim.api.nvim_get_mode().mode<CR>")
     if not ok then
       err = "error while feeding: " .. tostring(e)
       break

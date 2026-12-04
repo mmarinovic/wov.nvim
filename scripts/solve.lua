@@ -7,7 +7,7 @@
 -- Lines flagged "par beatable" need a lower par.
 
 local content = require("wov.content")
-local solver = require("wov.solver")
+local solver = require("wov.authoring.solver")
 local util = require("wov.util")
 
 local zone = content.find(arg[1] or "")

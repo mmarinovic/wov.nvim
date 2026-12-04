@@ -7,9 +7,9 @@
 -- pars on purpose: they depend on the window height, so those keys get their
 -- own challenges with `target_motion` and a hand-set par.
 
-local D = require("wov.dsl")
+local D = require("wov.authoring.dsl")
 local T = require("wov.content.peaks_text")
-local gen = require("wov.gen")
+local gen = require("wov.authoring.gen")
 local prose = require("wov.content.prose")
 local util = require("wov.util")
 

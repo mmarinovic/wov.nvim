@@ -3,9 +3,9 @@
 
 local card = require("wov.ui.card")
 local float = require("wov.ui.float")
-local hl = require("wov.hl")
+local hl = require("wov.ui.hl")
 local runner = require("wov.game.runner")
-local scoring = require("wov.scoring")
+local scoring = require("wov.progression.scoring")
 
 local M = {}
 

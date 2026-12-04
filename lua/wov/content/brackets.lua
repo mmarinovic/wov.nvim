@@ -5,8 +5,8 @@
 -- Neovim builds where ci( searches forward on the line and on older ones
 -- where it does not.
 
-local D = require("wov.dsl")
-local gen = require("wov.gen")
+local D = require("wov.authoring.dsl")
+local gen = require("wov.authoring.gen")
 local prose = require("wov.content.prose")
 local util = require("wov.util")
 

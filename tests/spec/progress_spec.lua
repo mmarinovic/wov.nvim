@@ -1,7 +1,7 @@
-local T = require("wov.test")
-local xp = require("wov.xp")
-local progress = require("wov.progress")
-local world = require("wov.world")
+local T = require("helpers")
+local xp = require("wov.progression.xp")
+local progress = require("wov.progression.progress")
+local world = require("wov.progression.world")
 local content = require("wov.content")
 
 local tmp = vim.fn.tempname() .. "/progress.json"

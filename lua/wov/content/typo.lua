@@ -3,10 +3,10 @@
 -- segments (motion, edit, motion, edit...) so the authoring check in the
 -- scratch verifier can confirm each motion is the shortest one.
 
-local D = require("wov.dsl")
-local gen = require("wov.gen")
+local D = require("wov.authoring.dsl")
+local gen = require("wov.authoring.gen")
 local prose = require("wov.content.prose")
-local solver = require("wov.solver")
+local solver = require("wov.authoring.solver")
 local util = require("wov.util")
 
 local e = D.e

@@ -2,7 +2,7 @@
 -- Each one strings together tasks from every zone. Par is the solution
 -- below; the targets were made by playing it, and the tests replay it.
 
-local D = require("wov.dsl")
+local D = require("wov.authoring.dsl")
 
 local M = {}
 
