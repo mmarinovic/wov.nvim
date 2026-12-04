@@ -1,0 +1,30 @@
+
+  Lv 4  ██████████░░░░░░░░░░░░░░  36/85 xp   ★ 36   3-day streak
+  d daily quest   a arena   L quest log   E endgame (locked)
+  ────────────────────────────────────────────────────────────────────────────
+    1  Homerow Forest        ★ 18/30     h j k l               ✓ cleared
+    2  Wordwood              ★ 18/93     w b e ge  W B E  3w   in progress
+ ▸  3  Findfar Cliffs                                          locked
+    4  Insertia                                                locked
+    5  Typo Marshes                                            locked
+    6  Bracket Caverns                                         locked
+    7  Mirror Market                                           locked
+    8  Leaping Peaks                                           locked
+    9  Searchlight Harbor                                      locked
+   10  Dot Foundry                                             locked
+   11  Macro Citadel                                           locked
+  ────────────────────────────────────────────────────────────────────────────
+  Findfar Cliffs
+             Sheer cliffs, long lines. Spot your landing, then leap.
+
+  Locked     Defeat Gnarlroot, the Tangled in Wordwood to open the way.
+  You learn  Jump along a line with 0 ^ $, find characters with f F t T, and
+             repeat a find with ; and ,.
+
+
+
+
+
+
+  q close
+

@@ -1,0 +1,30 @@
+
+  Lv 4  ██████████░░░░░░░░░░░░░░  36/85 xp   ★ 36   3-day streak
+  d daily quest   a arena   L quest log   E endgame (locked)
+  ────────────────────────────────────────────────────────────────────────────
+    1  Homerow Forest        ★ 18/30     h j k l               ✓ cleared
+ ▸  2  Wordwood              ★ 18/93     w b e ge  W B E  3w   in progress
+    3  Findfar Cliffs                                          locked
+    4  Insertia                                                locked
+    5  Typo Marshes                                            locked
+    6  Bracket Caverns                                         locked
+    7  Mirror Market                                           locked
+    8  Leaping Peaks                                           locked
+    9  Searchlight Harbor                                      locked
+   10  Dot Foundry                                             locked
+   11  Macro Citadel                                           locked
+  ────────────────────────────────────────────────────────────────────────────
+  Wordwood
+             Past the forest the trees grow letters. Hop word to word.
+
+  Story      Deeper in, every tree is a word. Walking letter by letter is
+             frowned upon here, so you hop.
+  You learn  Jump by words (w b e ge) and by WORDs (W B E), and multiply jumps
+             with counts like 3w.
+
+  Trail      ✓ Sapling Path ─ ◉ Undergrowth ─ ○ Old Growth Grove ─ 
+             ○ Mosslight Glade ─ ○ Rootways ─ ☠ Gnarlroot
+
+
+  ⏎ talk to Wexley the Owl   1-5 replay quest   b boss   q close
+

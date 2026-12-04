@@ -1,0 +1,14 @@
+ ⚑ The Front Door
+   challenge 2 of 6
+
+ Make your text match the target
+
+ Tip: Hop to the spot first, then
+ insert.
+
+ keys     0 / par 12
+ time     0:00.0
+ use      i a I A o O <Esc> <C-w>
+          <C-u>
+ done     <Esc> when it matches
+ map      :WoV  (ends quest)

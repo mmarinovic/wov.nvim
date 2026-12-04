@@ -1,0 +1,52 @@
+
+  Lv 4  ████████░░░░░░░░░░░░  180 xp total   ★ 36   streak 3 (best 5)
+  Next: Wordwood: quest 2, The Undergrowth.
+
+   1 Homerow Forest          ★ 18/30   ☠ defeated
+      ✓ The Forest Edge                   ★ 6/9     best total 0:12.0
+      ✓ The Counting Stones               ★ 6/9     best total 0:12.0
+      ✓ Lantern Night (practice)          ★ 6/9     best total 0:12.0
+      ☠ The Hollow Stag                   ★ 0/3     
+   2 Wordwood                ★ 18/93
+      ✓ Sapling Path                      ★ 18/18   best total 0:12.0
+      · The Undergrowth                   ★ 0/18    
+      · Old Growth Grove                  ★ 0/18    
+      · Mosslight Glade (practice)        ★ 0/18    
+      · The Rootways (mixed)              ★ 0/18    
+      ☠ Gnarlroot, the Tangled            ★ 0/3     
+   3 Findfar Cliffs          locked
+   4 Insertia                locked
+   5 Typo Marshes            locked
+   6 Bracket Caverns         locked
+   7 Mirror Market           locked
+   8 Leaping Peaks           locked
+   9 Searchlight Harbor      locked
+  10 Dot Foundry             locked
+  11 Macro Citadel           locked
+
+  Achievements 0/22
+  ○ First Steps           Finish your first challenge.
+  ○ No Arrows Attached    Defeat the Homerow Forest boss without ever touching an arrow key there.
+  ○ Surgeon               Clear a Bracket Caverns challenge at or under par.
+  ○ Dot Matrix            Press . ten times in one challenge.
+  ○ Macro Mage            Defeat the Macro Citadel boss.
+  ○ Daily Grinder         Play seven days in a row.
+  ○ Par for the Course    Finish 10 challenges at or under par.
+  ○ Precision Engineer    Finish 100 challenges at or under par.
+  ○ Hat Trick             Three 3-star challenges in a row.
+  ○ Quicksilver           Clear a challenge of par 5 or more in under 3 seconds.
+  ○ Minimalist            Clear a challenge with a single keystroke.
+  ○ Boss Slayer           Defeat your first boss.
+  ○ Halfway There         Defeat five bosses.
+  ○ World Tour            Defeat every zone's boss.
+  ○ Apprentice            Reach level 10.
+  ○ Journeyman            Reach level 30.
+  ○ Grandmaster           Reach level 60.
+  ○ Comeback              Win a challenge you failed before.
+  ○ Second Thoughts       Use u and Ctrl-r in one challenge, and still finish it.
+  ○ Lighthouse Keeper     Use * or # and then n in one challenge.
+  ○ Side Hustle           Clear 25 side quest challenges.
+  ○ Night Owl             Clear a challenge between midnight and 4 am.
+
+  q close   j k scroll
+

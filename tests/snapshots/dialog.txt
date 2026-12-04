@@ -1,0 +1,29 @@
+
+    ,___,     Wexley the Owl
+   ( ◉,◉ )    
+   /)   )     ⚑ The Undergrowth
+   ‾"‾‾"‾     Wordwood · quest 2 of 5
+
+  Some words grow long. e lands on the last letter of a word, ge
+  on the end of the word before. Capitals jump further. W B E
+  treat everything between spaces as one WORD. Lovely for
+  user.profile.name.
+
+  Objective   Reach each mark with the fewest hops.
+
+              ┌────────┐ ┌────────┐ ┌─────────┐ ┌─────────┐
+  Keys        │   e    │ │   ge   │ │    W    │ │    B    │
+              └────────┘ └────────┘ └─────────┘ └─────────┘
+               word end   prev end   next WORD   back WORD 
+              ┌────────┐
+              │   E    │
+              └────────┘
+               WORD end 
+
+  Tip         Hold Shift with your right pinky for W B E, so your
+              left hand never leaves its keys.
+
+  Reward      6 challenges · up to 18 ★ · about 174 xp
+
+   a  Accept      d  Decline
+

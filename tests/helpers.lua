@@ -36,6 +36,73 @@ function T.ok(v, msg)
   end
 end
 
+--- Lines as they appear on screen: each wov.Line's chunks joined.
+---@param lines wov.Line[]
+---@return string[]
+function T.text(lines)
+  local out = {}
+  for _, l in ipairs(lines) do
+    if type(l) == "string" then
+      out[#out + 1] = l
+    else
+      local parts = {}
+      for _, chunk in ipairs(l) do
+        parts[#parts + 1] = chunk[1]
+      end
+      out[#out + 1] = table.concat(parts)
+    end
+  end
+  return out
+end
+
+--- Compare `lines` with tests/snapshots/<name>.txt. A missing snapshot, or
+--- WOV_UPDATE_SNAPSHOTS=1, writes it instead; review the file in the diff.
+---@param name string
+---@param lines wov.Line[]
+function T.snapshot(name, lines)
+  local path = root .. "/tests/snapshots/" .. name .. ".txt"
+  local got = T.text(lines)
+  if vim.env.WOV_UPDATE_SNAPSHOTS == "1" or vim.fn.filereadable(path) == 0 then
+    vim.fn.mkdir(vim.fn.fnamemodify(path, ":h"), "p")
+    vim.fn.writefile(got, path)
+    return
+  end
+  local want = vim.fn.readfile(path)
+  if not vim.deep_equal(got, want) then
+    ---@diagnostic disable-next-line: deprecated
+    local diff = (vim.text and vim.text.diff or vim.diff)(
+      table.concat(want, "\n") .. "\n",
+      table.concat(got, "\n") .. "\n"
+    )
+    error(string.format("screen %q changed (WOV_UPDATE_SNAPSHOTS=1 make test to accept):\n%s", name, tostring(diff)), 2)
+  end
+end
+
+--- Run `fn` with wov.ui.float.open replaced by a recorder. Returns every
+--- float `fn` would have opened: its lines (content functions are called),
+--- options and a redraw that re-reads them.
+---@param fn fun()
+---@return { lines: wov.Line[], opts: table, redraw: fun() }[]
+function T.capture_floats(fn)
+  local float = require("wov.ui.float")
+  local open = float.open
+  local opened = {}
+  ---@diagnostic disable-next-line: duplicate-set-field
+  float.open = function(content, opts)
+    local shot = { opts = opts or {} }
+    function shot.redraw()
+      shot.lines = type(content) == "function" and content() or content
+    end
+    shot.redraw()
+    opened[#opened + 1] = shot
+    return 0, 0, function() end, shot.redraw
+  end
+  local ok, err = pcall(fn)
+  float.open = open
+  assert(ok, err)
+  return opened
+end
+
 local function feed(keys)
   vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "xt", false)
 end

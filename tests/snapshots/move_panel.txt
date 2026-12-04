@@ -1,0 +1,24 @@
+ ⚑ The Undergrowth
+   challenge 2 of 6
+
+ Reach the highlighted character
+
+ Tip: W skips the apostrophe and
+ the hyphen in one go.
+
+ lanterns ◆   0 of 1
+ keys     0 / par 5
+ time     0:00.0
+
+ keys you can use
+  w       next word start
+  b       back a word
+  e       end of word
+  ge      end of previous word
+  W       next WORD (by spaces)
+  B       back a WORD
+  E       end of WORD
+  3w      3 words (any count)
+
+ you          goal  
+ map      :WoV  (ends quest)
