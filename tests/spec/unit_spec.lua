@@ -54,8 +54,9 @@ T.describe("strict", function()
     strict.enable({ block = true })
     vim.api.nvim_feedkeys("jjjjjj", "xt", false)
     strict.disable()
-    -- With blocking, only the first three j presses move the cursor.
-    T.eq(vim.api.nvim_win_get_cursor(0)[1], 4)
+    -- With blocking, only the first three j presses move the cursor. Neovim
+    -- 0.10's on_key can't swallow keys, so there it only nags.
+    T.eq(vim.api.nvim_win_get_cursor(0)[1], vim.fn.has("nvim-0.11") == 1 and 4 or 7)
   end)
 end)
 
