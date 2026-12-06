@@ -184,6 +184,9 @@ function Game:check()
     self:render()
     return mode == "n" and self:buffer_matches()
   end
+  if self.ti > #self.targets then
+    return true
+  end
   if mode ~= "n" or vim.api.nvim_get_current_win() ~= self.win then
     return false
   end
@@ -278,6 +281,7 @@ function Game:result(success, reason)
     reason = reason,
     keys = self:keys(),
     log = self.counter and vim.deepcopy(self.counter.log) or {},
+    forbidden = self:forbidden(),
     time = self:elapsed(),
     par = self.ch.par,
   }

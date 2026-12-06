@@ -1,14 +1,17 @@
 
-  ✦ Cleared  It counts. Barely.
+  ★☆☆  Cleared  It counts. Barely.
+  keys 11 / par 5   ⏱ 0:12.4   +14 xp
 
-  ★☆☆
+  coach
+  llllll → 6l  −4  or f{char} to land on a letter
 
-  keys   11 / par 5
-  time   0:12.4
-  xp     +14
+  par run  5 keys
+  w   next word
+  WW  next WORD ×2
+  ww  next word ×2
 
-  one way  wWWww
-  hint     W skips the apostrophe and the hyphen in one go.
+  hint: W skips the apostrophe and the hyphen in
+  one go.
 
-  ⏎ next   r retry   q map  
+  ⏎ next   r retry   w watch par   q map  
 

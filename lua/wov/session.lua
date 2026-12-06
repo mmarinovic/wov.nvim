@@ -4,6 +4,7 @@
 local card = require("wov.ui.card")
 local float = require("wov.ui.float")
 local hl = require("wov.ui.hl")
+local replay = require("wov.teach.replay")
 local runner = require("wov.game.runner")
 local scoring = require("wov.progression.scoring")
 
@@ -19,6 +20,7 @@ local M = {}
 ---@field on_complete? fun(results: table[]): wov.Line[]? summary lines
 ---@field on_exit? fun()
 ---@field continue_label? string
+---@field quit_label? string what q on the result card leads to ("map")
 ---@field on_continue? fun()
 
 ---@class wov.SessionState
@@ -87,7 +89,7 @@ local function ensure_tab()
   })
 end
 
-local run
+local run, present
 
 local function show_card(i, res)
   local s = assert(state)
@@ -109,7 +111,7 @@ local function show_card(i, res)
     table.insert(extra.extra, 1, "")
     table.insert(extra.extra, 2, trail)
   end
-  card.show({
+  s.results[i].card = {
     ch = item.challenge,
     res = res,
     stars = stars,
@@ -117,7 +119,18 @@ local function show_card(i, res)
     extra = extra.extra,
     title = item.ctx.title,
     last = i == #s.items,
-  }, {
+    quit_label = s.opts.quit_label,
+  }
+  present(i)
+end
+
+--- Show the result card for challenge `i` (again, after a replay: the
+--- result and its XP are recorded once, in show_card).
+present = function(i)
+  local s = assert(state)
+  local info = s.results[i].card
+  local res = info.res
+  card.show(info, {
     next = function()
       if not state then
         return
@@ -138,7 +151,34 @@ local function show_card(i, res)
     quit = function()
       M.quit(true)
     end,
+    watch = function()
+      if state then
+        M.watch(i)
+      end
+    end,
   })
+end
+
+--- Replay the par run of challenge `i`, then show its card again.
+function M.watch(i)
+  local s = assert(state)
+  ensure_tab()
+  if s.game then
+    s.game:destroy()
+    s.game = nil
+  end
+  local item = s.items[i]
+  local r = replay.play(s.win, item.challenge, item.ctx, function(_, again)
+    if not state then
+      return
+    end
+    if again then
+      M.watch(i)
+    else
+      present(i)
+    end
+  end)
+  s.game = r.game
 end
 
 run = function(i)

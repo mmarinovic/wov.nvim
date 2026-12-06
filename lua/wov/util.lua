@@ -33,8 +33,12 @@ function M.count_keys(keys)
 end
 
 ---@param keys string|string[]
+---@return string
 function M.join(keys)
-  return type(keys) == "table" and table.concat(keys) or keys
+  if type(keys) == "table" then
+    return table.concat(keys)
+  end
+  return keys
 end
 
 function M.termcodes(keys)
@@ -129,6 +133,23 @@ end
 
 function M.pad(s, w)
   return s .. string.rep(" ", math.max(0, w - M.width(s)))
+end
+
+--- Cut `s` to at most `w` display cells, ending in "…" when cut.
+function M.fit(s, w)
+  if M.width(s) <= w then
+    return s
+  end
+  local out, used = {}, 0
+  for _, c in ipairs(vim.fn.split(s, "\\zs")) do
+    local cw = M.width(c)
+    if used + cw > w - 1 then
+      break
+    end
+    out[#out + 1] = c
+    used = used + cw
+  end
+  return table.concat(out) .. "…"
 end
 
 --- Word-wrap `text` to `width` display cells.

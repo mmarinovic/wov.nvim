@@ -86,11 +86,21 @@ T.describe("screens", function()
     local shots = T.capture_floats(function()
       require("wov.ui.card").show({
         ch = ch,
-        res = { success = true, keys = ch.par + 6, time = 12.4 },
+        res = {
+          success = true,
+          keys = ch.par + 6,
+          time = 12.4,
+          log = { "l", "l", "l", "l", "l", "l", "w", "W", "W", "w", "w" },
+        },
         stars = 1,
         xp = 14,
         title = "Wordwood · The Undergrowth",
-      }, { next = function() end, retry = function() end, quit = function() end })
+      }, {
+        next = function() end,
+        retry = function() end,
+        quit = function() end,
+        watch = function() end,
+      })
     end)
     T.snapshot("card", shots[1].lines)
   end)
