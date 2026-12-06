@@ -172,6 +172,50 @@ function M.side(zone)
   })
 end
 
+--- A tour of move challenges through code you already have: `src` from
+--- teach/here.source. No XP and nothing recorded: it's practice on your
+--- terms, and the scores would not compare with the zones' anyway.
+local function here_tour(src)
+  local here = require("wov.teach.here")
+  local tour = here.tour(src, util.fresh_rng())
+  if #tour == 0 then
+    return notify("no good landing spots here. Try another part of the file.")
+  end
+  local title = "Your code · " .. src.name
+  local items = {}
+  for _, ch in ipairs(tour) do
+    items[#items + 1] = {
+      challenge = ch,
+      ctx = { title = title, goal = ch.goal, skills = here.SKILLS },
+    }
+  end
+  launch(items, {
+    title = title,
+    on_result = function()
+      return {}
+    end,
+    on_exit = function() end,
+    quit_label = "done",
+    continue_label = "another tour of this code",
+    on_continue = function()
+      here_tour(src)
+    end,
+  })
+end
+
+--- Practise motions on the code around your cursor (:WoV here).
+function M.here()
+  local buf = vim.api.nvim_get_current_buf()
+  if vim.b[buf].wov then
+    return notify("open one of your own files first, then :WoV here")
+  end
+  local src, problem = require("wov.teach.here").source(buf, vim.api.nvim_win_get_cursor(0)[1])
+  if not src then
+    return notify(problem or "nothing to practise on here")
+  end
+  here_tour(src)
+end
+
 --- The daily quest: five challenges from your weakest spots.
 function M.daily()
   local daily = require("wov.progression.daily")

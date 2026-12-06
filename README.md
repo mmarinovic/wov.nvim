@@ -28,6 +28,10 @@ practice into a game with honest scoring: every challenge has a **par** (the few
 can do it, worked out by a solver), and your keys are counted live. Beat par, beat the clock,
 earn three stars.
 
+- **A coach that reads your keys**: after every challenge it shows exactly what you
+  wasted (`jjjj → 4j  −2`) and the par solution explained in plain words
+- **Watch par**: press `w` to see the best solution replayed key by key, with a narrator
+- **Practise on your own code**: `:WoV here` turns the file you're editing into a course
 - **11 zones, 320 challenges**, from `h j k l` to macros, each zone with a quest giver and a boss
 - **Real text**: pages of TypeScript, Lua and prose, not toy grids
 - **Fair par**: every challenge is replayed in the test suite to prove its par is reachable
@@ -79,8 +83,45 @@ your keys against par and the clock. There are two kinds of challenge:
 - **Edit**: make your buffer match the target, shown read-only on the right with the
   differences highlighted live.
 
-After each challenge a card shows keys against par, time, stars, XP, one good solution, and a
-hint if you were far over par. `⏎` next, `r` retry, `q` back to the map.
+### Learn from every run
+
+After each challenge the result card does what a good teacher would: it looks at the keys you
+actually pressed and tells you where they went.
+
+```
+  ★☆☆  Cleared  It counts. Barely.
+  keys 11 / par 5   ⏱ 0:12.4   +14 xp
+
+  coach
+  llllll → 6l  −4  or f{char} to land on a letter
+
+  par run  5 keys
+  w   next word
+  WW  next WORD ×2
+  ww  next word ×2
+
+  ⏎ next   r retry   w watch par   q map
+```
+
+- **Coach**: repeats a count would do in one go (`jjjj → 4j`), keys the challenge blocks that
+  did nothing, `Esc` pressed in normal mode, a word backspaced away (`⌃w` does that), arrow
+  keys, and a command the par run used that you didn't. It reads your keys the way Vim does,
+  so `jjj` typed in insert mode is text, not three motions.
+- **Par run**: the par solution, one command per line, in plain words. `3dw` is "delete 3
+  words", `ci(` is "change inside ( )", `:%s//cask/gc` is "replace every match of the last
+  search with "cask" in the whole file, asking each time".
+- **Watch par** (`w`): the par solution replays itself on a fresh copy of the challenge, one
+  command at a time, typed text appearing key by key, while a narrator ticks off each step.
+  `Space` pauses, `r` watches again, `⏎` goes back to your card.
+
+### Practise on your own code
+
+Open any file, put the cursor somewhere interesting and run `:WoV here`. World of Vim copies
+the code around the cursor into a game buffer (your file is never touched) and builds a tour of
+six move challenges through it, each starting where the last one landed. Par comes from a
+model of Vim's motions written in Lua, ported from Neovim's own C, fast enough to search a
+screen of code in a blink; every solution is then replayed in real Neovim before you see it.
+Tours give no XP: it's practice on the code you'll be moving around in tomorrow.
 
 ## The world
 
@@ -217,7 +258,15 @@ by the formatter.
 The most important test replays every challenge (quests, bosses, the Arena, and side quests over
 several seeds) from its `solution` keys in a clean headless Neovim. It checks that the result
 matches the target, that the solution fits within par, and that the live key counter agrees
-with the count.
+with the count. Three more keep the teaching honest:
+
+- **Explain**: every solution in the game parses into plain-English steps with no key left
+  unexplained (`lua/wov/teach/explain.lua` reads counts, registers, operators, motions, text
+  objects, visual mode, insert text, search, `:s` with its `y/n` answers and macros).
+- **Watch**: every solution, fed in exactly the groups the replay types it in, still finishes
+  its challenge.
+- **Motion model**: the Lua model of Vim's motions (`lua/wov/authoring/model.lua`) is checked
+  against real Neovim, motion by motion, from random spots in real code and prose.
 
 Authoring a zone: see `lua/wov/content/*.lua` and `lua/wov/authoring/dsl.lua`. Write the text with `▮`
 for the cursor and `◎` for move targets, then let the solver find optimal paths so par stays

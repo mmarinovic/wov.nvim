@@ -1,0 +1,6 @@
+ ▶ Watching the par run  12 keys
+
+ ✓ 2w          2 words forward
+ ▸ ithe inn ⎋  insert before cursor and type
+
+ ␣ pause   q stop

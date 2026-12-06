@@ -70,6 +70,9 @@ colours and Treesitter parsers.
 
 :WoV arena [random]     Golf holes, or five random ones.         *:WoV-arena*
 
+:WoV here               Practise motions on the code around your cursor,
+                        in a copy of it (|wov-here|).              *:WoV-here*
+
 :WoV log                Quest log: zones, stars, best times, next goal and
                         achievements.                              *:WoV-log*
 
@@ -123,10 +126,53 @@ acting. Arrow keys and the mouse never work in a game.
 
 THE RESULT CARD                                                     *wov-card*
 
-After each challenge: keys against par, time, stars, XP, one good solution,
-and the hint if you were far over par.
+After each challenge the card shows your keys against par, time, stars and
+XP, then two things to learn from:
 
-  <CR>   next challenge     r   retry     q   back to the map
+Coach                                                              *wov-coach*
+  What your own keys said, with what each change would have saved:
+    jjjj → 4j  −2      a run a count does in one go
+    lll  −3            keys this challenge blocks: they did nothing
+    ⎋    −1            <Esc> in normal mode does nothing
+    ⌫×5 → ⌃w           backspacing a word away
+    try ci(            a command the par run used and you didn't
+  It reads the keys as Vim does, so "jjj" typed in insert mode is text,
+  not three motions.
+
+Par run                                                          *wov-par-run*
+  The par solution, one command per line, in plain words:
+    3w     3 words forward
+    ci(    change inside ( ) and type
+
+  <CR>   next challenge     r   retry     w   watch par     q   back
+
+WATCHING PAR                                                       *wov-watch*
+
+`w` on the result card replays the par solution on a fresh copy of the
+challenge, one command at a time, with a narrator: done steps ticked, the
+current one lit, and the step in the winbar. Text typed in insert mode and
+on the command line appears key by key. The keys go through Neovim's own
+input with mappings off, so plugins can't change what they do.
+
+  <Space>   pause / resume     q   stop
+  <CR>      back to the card   r   watch again (when it's done)
+
+YOUR OWN CODE                                                       *wov-here*
+
+`:WoV here` in any file builds a tour of six move challenges through the
+code around your cursor: 6 lines above it and 14 below, copied into a game
+buffer (your file is never touched). Each challenge starts where the last
+one landed, so it plays like walking through the file.
+
+Par is the fewest keys using h j k l w b e W B E ge gE 0 ^ $ { } with counts
+up to 9, and f F t T ; , on the target's line. It comes from a model of
+Vim's motions written in Lua (fast enough to search a whole screen of code
+in a blink), and every solution is replayed in real Neovim before you see
+it: any the model got wrong are thrown away. Beat par with anything else
+you know, / or * included.
+
+A tour gives no XP and isn't recorded. On the last card, <CR> builds a new
+tour of the same code.
 
 ==============================================================================
 5. THE WORLD                                                       *wov-world*

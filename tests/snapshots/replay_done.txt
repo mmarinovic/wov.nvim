@@ -1,0 +1,6 @@
+ ✓ Par run complete  12 keys
+
+ ✓ 2w          2 words forward
+ ✓ ithe inn ⎋  insert before cursor and type
+
+ ⏎ back to your result   r again

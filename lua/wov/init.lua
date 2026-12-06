@@ -28,6 +28,7 @@ for _, name in ipairs({
   "arena",
   "log",
   "endgame",
+  "here",
   "talk",
   "quest_items",
   "start_quest",
@@ -60,6 +61,7 @@ M.subcommands = {
     M.boss(args[1])
   end,
   map = M.map,
+  here = M.here,
   daily = M.daily,
   log = M.log,
   endgame = M.endgame,

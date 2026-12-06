@@ -90,12 +90,12 @@ function M.path(win, from, to, motions, max_cost)
   end
 end
 
---- Optimal segments for a move challenge (mounted via the runner so the
---- buffer behaves exactly as in play). Returns total cost and segment list.
+--- Run `fn(game, win)` with `ch` mounted in a hidden window, exactly as in
+--- play, and clean up after. Returns what `fn` returns (up to two values).
 ---@param ch wov.Challenge
----@param motions string[] already expanded
----@return integer? total, string[]? segments
-function M.solve(ch, motions)
+---@param fn fun(game: wov.Game, win: integer): any, any
+---@return any, any
+local function with_mounted(ch, fn)
   local runner = require("wov.game.runner")
   local cur_win = vim.api.nvim_get_current_win()
   local scratch = vim.api.nvim_create_buf(false, true)
@@ -109,9 +109,54 @@ function M.solve(ch, motions)
     noautocmd = true,
   })
   local game = runner.new(ch, {})
-  local ok, total, segs = pcall(function()
+  local ok, a, b = pcall(function()
     game:mount(win)
     vim.api.nvim_set_current_win(win)
+    return fn(game, win)
+  end)
+  game:destroy()
+  pcall(vim.api.nvim_win_close, win, true)
+  pcall(vim.api.nvim_buf_delete, scratch, { force = true })
+  if vim.api.nvim_win_is_valid(cur_win) then
+    vim.api.nvim_set_current_win(cur_win)
+  end
+  if not ok then
+    error(a)
+  end
+  return a, b
+end
+
+--- Does `ch`'s solution really hit every target, in order, in Neovim?
+--- Solutions found with the pure-Lua model (wov.authoring.model) go through
+--- this before anyone plays them.
+---@param ch wov.Challenge
+---@return boolean
+function M.verify(ch)
+  local ok = with_mounted(ch, function(game, win)
+    local sol = ch.solution
+    local segs = type(sol) == "table" and sol or { sol }
+    if #segs ~= #game.targets then
+      return false
+    end
+    for k, seg in ipairs(segs) do
+      pcall(feed, seg)
+      local pos, t = vim.api.nvim_win_get_cursor(win), game.targets[k]
+      if pos[1] ~= t[1] or pos[2] ~= t[2] then
+        return false
+      end
+    end
+    return true
+  end)
+  return ok == true
+end
+
+--- Optimal segments for a move challenge (mounted via the runner so the
+--- buffer behaves exactly as in play). Returns total cost and segment list.
+---@param ch wov.Challenge
+---@param motions string[] already expanded
+---@return integer? total, string[]? segments
+function M.solve(ch, motions)
+  return with_mounted(ch, function(game, win)
     local v0 = vim.fn.winsaveview()
     local at = { v0.lnum, v0.col, v0.curswant }
     local sum, list = 0, {}
@@ -126,16 +171,6 @@ function M.solve(ch, motions)
     end
     return sum, list
   end)
-  game:destroy()
-  pcall(vim.api.nvim_win_close, win, true)
-  pcall(vim.api.nvim_buf_delete, scratch, { force = true })
-  if vim.api.nvim_win_is_valid(cur_win) then
-    vim.api.nvim_set_current_win(cur_win)
-  end
-  if not ok then
-    error(total)
-  end
-  return total, segs
 end
 
 return M
