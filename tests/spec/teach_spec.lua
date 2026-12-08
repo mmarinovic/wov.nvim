@@ -271,6 +271,16 @@ T.describe("motion model", function()
     T.ok(checks > 1000 and moved > checks / 2, ("only %d of %d checks moved"):format(moved, checks))
   end)
 
+  T.it("aims at a set of columns, or anywhere on a line", function()
+    local m = model.new({ "local name = value", "", "return name" })
+    local motions = { "j", "k", "w", "b", "e", "2j" }
+    T.eq({ model.path(m, { 1, 0 }, { 3 }, motions) }, { 2, "2j", { 3, 1, 0, "" } })
+    -- "name" is columns 6 to 9: w lands on its first letter.
+    T.eq({ model.path(m, { 1, 0 }, { 1, cols = { 6, 7, 8, 9 } }, motions) }, { 1, "w", { 1, 7, 6, "" } })
+    -- From inside "local", e reaches the end of "name" no sooner than w.
+    T.eq({ model.path(m, { 1, 4 }, { 1, cols = { 9 } }, motions) }, { 1, "e", { 1, 10, 9, "" } })
+  end)
+
   T.it("finds short paths", function()
     local m = model.new({ "local name = value", "", "return name" })
     T.eq({ model.path(m, { 1, 0 }, { 1, 13 }, { "w", "e", "b", "3w" }) }, { 2, "3w", { 1, 14, 13, "" } })
@@ -305,13 +315,32 @@ T.describe(":WoV here", function()
     vim.o.columns, vim.o.lines = 160, 50
     local tour = here.tour(src, util.rng(5))
     T.eq(#tour, here.ROUNDS)
-    local at = tour[1].cursor
-    for _, ch in ipairs(tour) do
-      T.eq(ch.cursor, at, ch.id .. " starts where the last one ended")
+    local edits = 0
+    for k, ch in ipairs(tour) do
+      if k > 1 then
+        T.ok(ch.cursor[1] >= 1 and ch.cursor[1] <= #src.lines, ch.id .. " starts inside the text")
+      end
       T.ok(ch.par >= 2, ch.id .. ": par " .. ch.par)
       T.eq(util.count_keys(ch.solution), ch.par)
-      T.ok(solver.verify(ch), ch.id .. ": " .. ch.solution .. " misses")
-      at = ch.target
+      if ch.kind == "move" then
+        T.ok(solver.verify(ch), ch.id .. ": " .. ch.solution .. " misses")
+      else
+        edits = edits + 1
+        T.ok(solver.verify_edit(ch), ch.id .. ": " .. ch.solution .. " doesn't make the target")
+        T.ok(not ch.goal:find("^Rename local ") and not ch.goal:find("^Rename function "), ch.goal)
+      end
+    end
+    T.ok(edits >= 2, "a tour of code has edits in it")
+  end)
+
+  T.it("chains moves: each starts where the last one landed", function()
+    local lines = vim.fn.readfile(T.root .. "/README.md", "", 40)
+    local src = assert(source_of(lines))
+    local tour = here.tour(src, util.rng(9))
+    for k = 2, #tour do
+      if tour[k - 1].kind == "move" then
+        T.eq(tour[k].cursor, tour[k - 1].target)
+      end
     end
   end)
 

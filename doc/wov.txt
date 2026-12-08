@@ -159,16 +159,24 @@ input with mappings off, so plugins can't change what they do.
 
 YOUR OWN CODE                                                       *wov-here*
 
-`:WoV here` in any file builds a tour of six move challenges through the
-code around your cursor: 6 lines above it and 14 below, copied into a game
-buffer (your file is never touched). Each challenge starts where the last
-one landed, so it plays like walking through the file.
+`:WoV here` in any file builds a tour of six challenges through the code
+around your cursor: 6 lines above it and 14 below, copied into a game buffer
+(your file is never touched). Moves and edits take turns, each challenge
+starting where the last one ended:
 
-Par is the fewest keys using h j k l w b e W B E ge gE 0 ^ $ { } with counts
-up to 9, and f F t T ; , on the target's line. It comes from a model of
-Vim's motions written in Lua (fast enough to search a whole screen of code
-in a blink), and every solution is replayed in real Neovim before you see
-it: any the model got wrong are thrown away. Beat par with anything else
+  move      land on a marked character
+  rename    change one identifier to another: cw or ciw (never a keyword)
+  delete    remove the line that's gone from the target: dd
+  inside    rewrite what's inside ( ) or " ": swap two arguments, or put a
+            word in: ci( or ci"
+
+Par is the fewest keys to get there using h j k l w b e W B E ge gE 0 ^ $ { }
+with counts up to 9, and f F t T ; , on the target's line, plus the edit and
+what you type. For an edit, "there" is anywhere the command works from: ciw
+anywhere in the word, ci" even before the opening quote. It comes from a
+model of Vim's motions written in Lua (fast enough to search a screen of
+code in a blink), and every solution is replayed in real Neovim before you
+see it: any the model got wrong are thrown away. Beat par with anything else
 you know, / or * included.
 
 A tour gives no XP and isn't recorded. On the last card, <CR> builds a new

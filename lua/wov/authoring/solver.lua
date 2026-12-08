@@ -150,6 +150,46 @@ function M.verify(ch)
   return ok == true
 end
 
+--- Does an edit challenge's solution turn `start` into `target` and end in
+--- normal mode, in a buffer set up exactly like a game's?
+---@param ch wov.Challenge
+---@return boolean
+function M.verify_edit(ch)
+  local buffer = require("wov.game.buffer")
+  local cur_win = vim.api.nvim_get_current_win()
+  local buf = buffer.create(ch.start, ch.ft, { modifiable = true })
+  local win = vim.api.nvim_open_win(buf, true, {
+    relative = "editor",
+    row = 0,
+    col = 0,
+    width = math.max(20, vim.o.columns - 2),
+    height = math.max(5, vim.o.lines - 4),
+    hide = true,
+    noautocmd = true,
+  })
+  buffer.setup_win(win)
+  buffer.apply_globals()
+  -- Quietly: no "-- INSERT --" flashing while a tour is being built.
+  local showmode = vim.o.showmode
+  vim.o.showmode = false
+  vim.api.nvim_win_set_cursor(win, { ch.cursor[1], ch.cursor[2] })
+  local fed = pcall(vim.api.nvim_feedkeys, util.termcodes(util.join(ch.solution)), "ntx", false)
+  local ok = fed
+    and vim.api.nvim_get_mode().mode == "n"
+    and vim.deep_equal(vim.api.nvim_buf_get_lines(buf, 0, -1, false), ch.target)
+  if vim.api.nvim_get_mode().mode ~= "n" then
+    vim.api.nvim_feedkeys(util.termcodes("<C-\\><C-n>"), "nx", false)
+  end
+  vim.o.showmode = showmode
+  buffer.restore_globals()
+  pcall(vim.api.nvim_win_close, win, true)
+  pcall(vim.api.nvim_buf_delete, buf, { force = true })
+  if vim.api.nvim_win_is_valid(cur_win) then
+    vim.api.nvim_set_current_win(cur_win)
+  end
+  return ok
+end
+
 --- Optimal segments for a move challenge (mounted via the runner so the
 --- buffer behaves exactly as in play). Returns total cost and segment list.
 ---@param ch wov.Challenge

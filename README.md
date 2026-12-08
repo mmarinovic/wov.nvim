@@ -31,7 +31,7 @@ earn three stars.
 - **A coach that reads your keys**: after every challenge it shows exactly what you
   wasted (`jjjj → 4j  −2`) and the par solution explained in plain words
 - **Watch par**: press `w` to see the best solution replayed key by key, with a narrator
-- **Practise on your own code**: `:WoV here` turns the file you're editing into a course
+- **Practise on your own code**: `:WoV here` turns the file you're editing into moves and edits
 - **11 zones, 320 challenges**, from `h j k l` to macros, each zone with a quest giver and a boss
 - **Real text**: pages of TypeScript, Lua and prose, not toy grids
 - **Fair par**: every challenge is replayed in the test suite to prove its par is reachable
@@ -118,7 +118,9 @@ actually pressed and tells you where they went.
 
 Open any file, put the cursor somewhere interesting and run `:WoV here`. World of Vim copies
 the code around the cursor into a game buffer (your file is never touched) and builds a tour of
-six move challenges through it, each starting where the last one landed. Par comes from a
+six challenges through it, each starting where the last one ended: moves, and the edits real
+work is made of, like renaming an identifier (`cw`, `ciw`), deleting a line (`dd`), or rewriting
+what's inside `( )` or `" "` (`ci(`, `ci"`). Par comes from a
 model of Vim's motions written in Lua, ported from Neovim's own C, fast enough to search a
 screen of code in a blink; every solution is then replayed in real Neovim before you see it.
 Tours give no XP: it's practice on the code you'll be moving around in tomorrow.

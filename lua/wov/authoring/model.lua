@@ -493,7 +493,8 @@ local LINE_ONLY = { f = true, F = true, t = true, T = true, [";"] = true, [","] 
 --- result is still a real, reachable par.
 ---@param m wov.Model
 ---@param from integer[] { row, byte col }
----@param to integer[] { row, byte col }
+---@param to { [1]: integer, [2]?: integer, cols?: integer[] } a row and byte column; or any of
+---  `cols` on the row; or, with neither, anywhere on the row
 ---@param motions string[]
 ---@param max_cost? integer
 ---@return integer? cost, string? keys, table? reached state
@@ -507,7 +508,14 @@ function M.path(m, from, to, motions, max_cost, start_state)
   end
   local fi = M.index(m, from[1], from[2])
   local s0 = start_state or { from[1], fi, vcol(m, from[1], fi), "" }
-  local ti = M.index(m, to[1], to[2])
+  -- Which character indexes on the target row count as arrived.
+  local goal = nil ---@type table<integer, boolean>?
+  if to.cols or to[2] then
+    goal = {}
+    for _, c in ipairs(to.cols or { to[2] }) do
+      goal[M.index(m, to[1], c)] = true
+    end
+  end
   local function key(s)
     return s[1] .. ":" .. s[2] .. ":" .. s[3] .. ":" .. (s[4] or "")
   end
@@ -517,7 +525,7 @@ function M.path(m, from, to, motions, max_cost, start_state)
     for _, s in ipairs(buckets[d] or {}) do
       local sk = key(s)
       if dist[sk] == d then
-        if s[1] == to[1] and s[2] == ti then
+        if s[1] == to[1] and (not goal or goal[s[2]]) then
           local seq, k = {}, sk
           while prev[k] do
             table.insert(seq, 1, prev[k][2])
